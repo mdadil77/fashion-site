@@ -144,6 +144,20 @@
 
     .toast { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(30px); background: #fff; color: #000; padding: 10px 20px; border-radius: 20px; font-weight: 700; font-size: .85rem; opacity: 0; transition: .3s; z-index: 500; pointer-events: none; box-shadow: 0 8px 25px rgba(0,0,0,.4); }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .chat-msg { display: flex; flex-direction: column; gap: 3px; background: none; padding: 0; }
+    .chat-msg.mine { align-items: flex-end; }
+    .chat-bubble { padding: 8px 12px; background: rgba(255,255,255,.08); border-radius: 14px 14px 14px 4px; word-break: break-word; }
+    .chat-msg.mine .chat-bubble { background: rgba(0,255,102,.16); border: 1px solid rgba(0,255,102,.25); border-radius: 14px 14px 4px 14px; }
+    .msg-reply-preview { font-size: .72rem; background: rgba(0,0,0,.3); border-left: 3px solid var(--me); padding: 3px 7px; border-radius: 5px; margin-bottom: 4px; color: var(--muted); }
+    .msg-reply-preview strong { color: var(--me); display: block; font-size: .68rem; }
+    .msg-edited { font-size: .65rem; color: var(--muted); margin-left: 5px; font-style: italic; }
+    .msg-reactions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+    .reaction-pill { font-size: .72rem; padding: 2px 6px; border-radius: 10px; background: rgba(255,255,255,.08); border: 1px solid transparent; }
+    .reaction-pill.mine { border-color: var(--me); background: rgba(0,255,102,.15); }
+    .msg-actions { display: flex; gap: 4px; margin-top: 2px; opacity: .75; }
+    .msg-action-btn { font-size: .68rem; color: var(--muted); padding: 2px 6px; border-radius: 6px; background: rgba(255,255,255,.06); }
+    .reply-bar { display: none; align-items: center; justify-content: space-between; background: rgba(0,255,102,.1); border-left: 3px solid var(--me); padding: 6px 10px; font-size: .75rem; }
+    .reply-bar.active { display: flex; }
   </style>
 </head>
 <body>
@@ -266,6 +280,10 @@
     </div>
   </div>
   <div class="chat-messages" id="chat-messages"></div>
+  <div class="reply-bar" id="reply-bar">
+    <span id="reply-bar-text"></span>
+    <button id="reply-bar-cancel" style="color:var(--opp);font-weight:900;">✕</button>
+  </div>
   <div class="chat-chips">
     <button data-chip="GG">GG</button>
     <button data-chip="Good luck!">Good luck</button>
@@ -1006,7 +1024,10 @@
 
     S.socket.on('game:chat_receive', msg => {
       if (isMuted) return;
-      addChatMessage(msg.name, msg.text, false);
+      renderIncomingChat(msg);
+    });
+    S.socket.on('game:chat_updated', msg => {
+      updateIncomingChat(msg);
     });
   }
 
@@ -1082,30 +1103,35 @@
       startLocalMatch();
     }
   });
-
   // ============================================================
-  // CHAT SYSTEM
+  // CHAT SYSTEM (Global-Style: Reply, React, 5-Min Edit)
   // ============================================================
   let lastChatTime = 0;
   let isMuted = false;
+  let replyingTo = null;
+  let editingMsgId = null;
+
+  function clearChatMode() {
+    replyingTo = null;
+    editingMsgId = null;
+    const rb = $('reply-bar');
+    if (rb) rb.classList.remove('active');
+  }
 
   if (isLive) {
     $('btn-chat').style.display = 'block';
     on('btn-chat', 'click', () => $('chat-panel').classList.toggle('open'));
     on('chat-close', 'click', () => $('chat-panel').classList.remove('open'));
+    on('reply-bar-cancel', 'click', clearChatMode);
     on('chat-mute', 'click', () => {
       isMuted = !isMuted;
       $('chat-mute').textContent = isMuted ? 'Unmute' : 'Mute';
       $('chat-mute').classList.toggle('muted', isMuted);
     });
-
     on('chat-input', 'input', (e) => {
       $('chat-counter').textContent = `${e.target.value.length}/100`;
     });
-
-    on('chat-input', 'keypress', (e) => {
-      if (e.key === 'Enter') sendChat();
-    });
+    on('chat-input', 'keypress', (e) => { if (e.key === 'Enter') sendChat(); });
     on('chat-send', 'click', sendChat);
 
     document.querySelectorAll('.chat-chips button').forEach(btn => {
@@ -1115,6 +1141,104 @@
         sendChat();
       };
     });
+  }
+
+  function buildChatMsgEl(msg) {
+    const isMine = String(msg.senderId) === String(currentUser.id);
+    const wrap = document.createElement('div');
+    wrap.className = `chat-msg ${isMine ? 'mine' : ''}`;
+    wrap.dataset.msgId = msg.id || '';
+
+    const nameSpan = document.createElement('span');
+    nameSpan.className = 'chat-name';
+    nameSpan.textContent = msg.name;
+
+    const bubble = document.createElement('div');
+    bubble.className = 'chat-bubble';
+    if (msg.replyTo) {
+      const rep = document.createElement('div');
+      rep.className = 'msg-reply-preview';
+      rep.innerHTML = `<strong></strong><span></span>`;
+      rep.querySelector('strong').textContent = msg.replyTo.name;
+      rep.querySelector('span').textContent = msg.replyTo.text;
+      bubble.appendChild(rep);
+    }
+    const textSpan = document.createElement('span');
+    textSpan.textContent = msg.text;
+    bubble.appendChild(textSpan);
+    if (msg.edited) {
+      const ed = document.createElement('span');
+      ed.className = 'msg-edited';
+      ed.textContent = '(edited)';
+      bubble.appendChild(ed);
+    }
+
+    const reactRow = document.createElement('div');
+    reactRow.className = 'msg-reactions';
+    if (msg.reactions) {
+      Object.entries(msg.reactions).forEach(([em, users]) => {
+        const pill = document.createElement('button');
+        pill.className = `reaction-pill ${users.includes(currentUser.id) ? 'mine' : ''}`;
+        pill.textContent = `${em} ${users.length}`;
+        pill.onclick = () => S.socket.emit('game:chat_react', { id: msg.id, emoji: em });
+        reactRow.appendChild(pill);
+      });
+    }
+
+    const actions = document.createElement('div');
+    actions.className = 'msg-actions';
+    const btnRep = document.createElement('button');
+    btnRep.className = 'msg-action-btn';
+    btnRep.textContent = '↩ Reply';
+    btnRep.onclick = () => {
+      editingMsgId = null;
+      replyingTo = { id: msg.id, name: msg.name, text: msg.text };
+      $('reply-bar-text').textContent = `Replying to ${msg.name}: "${msg.text.substring(0, 30)}"`;
+      $('reply-bar').classList.add('active');
+      $('chat-input').focus();
+    };
+    actions.appendChild(btnRep);
+
+    ['🔥', '😂', '❤️'].forEach(em => {
+      const rb = document.createElement('button');
+      rb.className = 'msg-action-btn';
+      rb.textContent = em;
+      rb.onclick = () => S.socket.emit('game:chat_react', { id: msg.id, emoji: em });
+      actions.appendChild(rb);
+    });
+
+    if (isMine && msg.id && (Date.now() - (msg.time || 0) < 300000)) {
+      const btnEd = document.createElement('button');
+      btnEd.className = 'msg-action-btn';
+      btnEd.textContent = '✏️ Edit';
+      btnEd.onclick = () => {
+        if (Date.now() - msg.time > 300000) return showToast('Edit window (5 mins) expired.');
+        replyingTo = null;
+        editingMsgId = msg.id;
+        $('chat-input').value = msg.text;
+        $('chat-counter').textContent = `${msg.text.length}/100`;
+        $('reply-bar-text').textContent = 'Editing message…';
+        $('reply-bar').classList.add('active');
+        $('chat-input').focus();
+      };
+      actions.appendChild(btnEd);
+    }
+
+    wrap.append(nameSpan, bubble);
+    if (reactRow.children.length) wrap.appendChild(reactRow);
+    if (msg.id) wrap.appendChild(actions);
+    return wrap;
+  }
+
+  function renderIncomingChat(msg) {
+    const box = $('chat-messages');
+    box.appendChild(buildChatMsgEl(msg));
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function updateIncomingChat(msg) {
+    const ex = $('chat-messages').querySelector(`[data-msg-id="${msg.id}"]`);
+    if (ex) ex.replaceWith(buildChatMsgEl(msg));
   }
 
   function sendChat() {
@@ -1130,28 +1254,17 @@
     }
 
     lastChatTime = now;
-    S.socket.emit('game:chat', text);
-    addChatMessage(currentUser.name, text, true);
+    if (editingMsgId) {
+      S.socket.emit('game:chat_edit', { id: editingMsgId, text });
+    } else {
+      S.socket.emit('game:chat', { text, replyToId: replyingTo ? replyingTo.id : null });
+    }
     input.value = '';
     $('chat-counter').textContent = '0/100';
+    clearChatMode();
   }
 
-  function addChatMessage(name, text, isMine) {
-    const msg = document.createElement('div');
-    msg.className = `chat-msg ${isMine ? 'mine' : ''}`;
-    
-    const nameSpan = document.createElement('span');
-    nameSpan.className = 'chat-name';
-    nameSpan.textContent = name;
-    
-    const textSpan = document.createElement('span');
-    textSpan.textContent = text;
-    
-    msg.appendChild(nameSpan);
-    msg.appendChild(textSpan);
-    $('chat-messages').appendChild(msg);
-    $('chat-messages').scrollTop = $('chat-messages').scrollHeight;
-  }
+  
 
   // ============================================================
   // UTILS & INIT
