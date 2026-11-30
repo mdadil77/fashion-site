@@ -297,15 +297,7 @@
 </div>
 <div class="turn-banner" id="turn-banner"></div>
 <div class="toast" id="toast"></div>
-  let bannerTimer = null;
-  function showTurnBanner(text, isMine = true) {
-    const b = $('turn-banner');
-    if (!b) return;
-    clearTimeout(bannerTimer);
-    b.textContent = text;
-    b.className = `turn-banner show ${isMine ? '' : 'opp'}`;
-    bannerTimer = setTimeout(() => b.classList.remove('show'), 2000);
-  }
+  
 
 <script>
 (() => {
