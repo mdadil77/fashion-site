@@ -172,6 +172,20 @@
 
     .toast { position: fixed; bottom: 86px; left: 50%; transform: translateX(-50%) translateY(20px); background: #fff; color: #000; padding: 9px 18px; border-radius: 20px; font-weight: 800; font-size: .82rem; opacity: 0; transition: .25s; z-index: 300; pointer-events: none; }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .turn-banner {
+      position: fixed; top: 45%; left: 50%; transform: translate(-50%, -50%) scale(0.8);
+      padding: 14px 28px; border-radius: 24px; font-size: 1.3rem; font-weight: 900;
+      letter-spacing: 1.5px; text-transform: uppercase; pointer-events: none; z-index: 400;
+      opacity: 0; transition: all 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+      background: rgba(8, 10, 16, 0.92); backdrop-filter: blur(12px);
+      border: 2px solid var(--me); color: var(--me);
+      box-shadow: 0 12px 35px rgba(0, 255, 102, 0.35);
+    }
+    .turn-banner.opp {
+      border-color: var(--opp); color: #fff;
+      box-shadow: 0 12px 35px rgba(255, 0, 85, 0.35);
+    }
+    .turn-banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
   </style>
 </head>
 <body>
@@ -281,8 +295,17 @@
     <button class="chat-send" id="chat-send">Send</button>
   </div>
 </div>
-
+<div class="turn-banner" id="turn-banner"></div>
 <div class="toast" id="toast"></div>
+  let bannerTimer = null;
+  function showTurnBanner(text, isMine = true) {
+    const b = $('turn-banner');
+    if (!b) return;
+    clearTimeout(bannerTimer);
+    b.textContent = text;
+    b.className = `turn-banner show ${isMine ? '' : 'opp'}`;
+    bannerTimer = setTimeout(() => b.classList.remove('show'), 2000);
+  }
 
 <script>
 (() => {
@@ -850,6 +873,7 @@
       } else {
         advanceLocalTurn();
         startTurn();
+        
       }
     }
   };
@@ -891,6 +915,8 @@
       S.turnIdx = 0; S.sixStreak = 0;
       createTokensUI();
       startTurn();
+      const first = S.players[0];
+showTurnBanner(isBot ? '⚡ Your Turn!' : `⚡ ${first.name}'s Turn!`, true);
     }
 
     $('btn-start').onclick = startOfflineMatch;
@@ -951,6 +977,9 @@
       S.turnIdx = 0; S.phase = 'roll';
       createTokensUI();
       updateOnlineTurnUI();
+      const first = S.players[S.turnIdx];
+const isMe = first && first.color === S.myColor;
+showTurnBanner(isMe ? '⚡ Your Turn!' : `${first.name}'s Turn`, isMe);
     });
 
     socket.on('ludo:rolled', async ({ turnIdx, roll, movable, skipped }) => {
