@@ -2,189 +2,828 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#080a10">
-  <title>Swiplay - Snakes & Ladders</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+  <title>Swiplay — Snakes & Ladders</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/socket.io-client@4.7.2/dist/socket.io.min.js"></script>
   <script>const SERVER_URL = 'https://swiplay-server.onrender.com';</script>
+
   <style>
-    :root { --bg1: #1a2035; --bg2: #080a10; --me: #00ff66; --opp: #ff0055; --gold: #ffcc00; --muted: #8f96a3; }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; user-select: none; }
-    html, body { height: 100%; background: radial-gradient(circle, var(--bg1), var(--bg2)); color: #fff; overflow: hidden; display: flex; flex-direction: column; }
-    .top-bar { display: flex; justify-content: space-between; padding: 12px; background: rgba(22,26,43,.6); border-bottom: 1px solid rgba(255,255,255,.1); }
-    .btn-ghost { background: rgba(255,255,255,.1); color: #fff; padding: 8px 16px; border-radius: 20px; font-weight: 700; border: none; cursor: pointer; text-decoration: none; }
-    .scoreboard { display: flex; justify-content: space-between; padding: 15px; max-width: 500px; width: 100%; margin: 0 auto; }
-    .player { background: rgba(255,255,255,.05); padding: 10px 15px; border-radius: 15px; border-bottom: 3px solid #555; text-align: center; width: 45%; }
-    .player.me { border-color: var(--me); } .player.opp { border-color: var(--opp); }
-    .player.active { background: rgba(255,255,255,.15); box-shadow: 0 0 15px rgba(255,255,255,.1); }
-    
-    .board { width: min(350px, 90vw); aspect-ratio: 1; display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; background: #161a2b; padding: 5px; border-radius: 12px; margin: 10px auto; }
-    .cell { background: #2a3145; border-radius: 2px; display: flex; align-items: center; justify-content: center; font-size: 0.6rem; color: #555; position: relative; }
-    .cell.active { background: rgba(255,204,0,0.2); border: 1px solid var(--gold); }
-    .token { width: 60%; height: 60%; border-radius: 50%; position: absolute; box-shadow: 0 0 5px rgba(0,0,0,0.8); }
-    .token.me { background: var(--me); z-index: 2; } .token.opp { background: var(--opp); z-index: 1; }
-    
-    .controls { display: flex; flex-direction: column; align-items: center; gap: 15px; margin-top: 10px; }
-    .dice { width: 60px; height: 60px; background: #fff; color: #000; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 2rem; font-weight: 900; box-shadow: 0 5px 15px rgba(0,0,0,0.5); }
-    .btn-primary { background: var(--me); color: #000; padding: 12px 30px; border-radius: 30px; font-weight: 900; border: none; cursor: pointer; font-size: 1.1rem; }
-    .btn-primary:disabled { background: #555; color: #888; }
-    .overlay { position: absolute; inset: 0; background: rgba(8,10,16,.9); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; z-index: 100; text-align: center; padding: 20px; }
+    :root {
+      --bg1: #1a2035; --bg2: #080a10;
+      --glass: rgba(22, 26, 43, 0.75); --border: rgba(255,255,255,0.1);
+      --me: #00ff66; --opp: #ff0055; --gold: #ffcc00; --muted: #8f96a3;
+      --red: #ff3b5c; --green: #00e676; --yellow: #ffca28; --blue: #29b6f6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; user-select: none; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      height: 100%; height: 100dvh;
+      background: radial-gradient(circle at center, var(--bg1) 0%, var(--bg2) 100%);
+      color: #fff; overflow: hidden; display: flex; flex-direction: column;
+      padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom);
+      overscroll-behavior: none;
+    }
+    button { background: none; border: none; color: inherit; cursor: pointer; font: inherit; outline: none; }
+    a { text-decoration: none; color: inherit; }
+    input { font: inherit; outline: none; border: none; background: transparent; color: inherit; }
+
+    /* Top Bar */
+    .top-bar { flex-shrink: 0; display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: rgba(22,26,43,.65); border-bottom: 1px solid var(--border); z-index: 20; }
+    .btn-ghost { background: rgba(255,255,255,.1); color: #fff; padding: 6px 12px; border-radius: 16px; font-weight: 700; font-size: .8rem; border: 1px solid var(--border); }
+    .btn-resign { background: rgba(255,0,85,.15); color: var(--opp); border: 1px solid rgba(255,0,85,.35); padding: 6px 10px; border-radius: 14px; font-weight: 800; font-size: .78rem; }
+    .mode-badge { background: rgba(0,255,102,.12); border: 1px solid var(--me); color: var(--me); padding: 4px 9px; border-radius: 14px; font-weight: 800; font-size: .7rem; letter-spacing: 1px; text-transform: uppercase; }
+    .room-code { font-family: ui-monospace, monospace; font-weight: 800; font-size: .8rem; letter-spacing: 2px; color: var(--gold); }
+    .spacer { flex: 1; }
+    .icon-btn { background: rgba(255,255,255,.08); width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: .95rem; border: 1px solid var(--border); }
+
+    /* Players Strip */
+    .players-bar { flex-shrink: 0; display: flex; justify-content: center; gap: 8px; padding: 5px 10px; background: rgba(8,10,16,.5); border-bottom: 1px solid var(--border); }
+    .p-chip { flex: 1; max-width: 120px; display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 12px; background: rgba(255,255,255,.04); border: 2px solid transparent; opacity: .55; transition: .25s; }
+    .p-chip.active { opacity: 1; background: rgba(255,255,255,.1); transform: scale(1.03); }
+    .p-chip.out { opacity: .25; text-decoration: line-through; }
+    .p-dot { width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0; }
+    .p-name { font-size: .72rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
+    .p-pos { font-size: .68rem; font-weight: 900; color: var(--gold); }
+    .p-chip.c-0.active { border-color: var(--red); box-shadow: 0 0 12px rgba(255,59,92,.35); }
+    .p-chip.c-1.active { border-color: var(--green); box-shadow: 0 0 12px rgba(0,230,118,.35); }
+    .p-chip.c-2.active { border-color: var(--yellow); box-shadow: 0 0 12px rgba(255,202,40,.35); }
+    .p-chip.c-3.active { border-color: var(--blue); box-shadow: 0 0 12px rgba(41,182,246,.35); }
+
+    /* Top Local Dock (Rotated 180° for Opposite Player) */
+    .top-local-dock {
+      display: none; flex-shrink: 0; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 8px 16px; background: var(--glass); border-bottom: 1px solid var(--border);
+      transform: rotate(180deg);
+    }
+    .top-local-dock.show { display: flex; }
+
+    /* Arena & 10x10 Ludo King Style Board */
+    .arena { flex: 1; display: flex; justify-content: center; align-items: center; padding: 6px; min-height: 0; overflow: hidden; position: relative; }
+    .board-wrap {
+      height: 100%; max-height: min(94vw, 490px); max-width: 94vw;
+      aspect-ratio: 1 / 1; position: relative; container-type: inline-size;
+      border-radius: 14px; padding: 5px;
+      background: linear-gradient(145deg, #2d3756, #141929);
+      box-shadow: 0 18px 45px rgba(0,0,0,.8), 0 0 0 2px rgba(255,204,0,.25);
+    }
+    .board {
+      width: 100%; height: 100%; display: grid;
+      grid-template-columns: repeat(10, 1fr); grid-template-rows: repeat(10, 1fr);
+      border-radius: 10px; overflow: hidden; position: relative;
+      border: 2px solid rgba(255,204,0,.35);
+    }
+    .cell {
+      position: relative; display: flex; align-items: flex-start; justify-content: flex-start;
+      padding: 2px 3px; border: 0.5px solid rgba(0,0,0,.12);
+      font-size: 2.5cqw; font-weight: 900; line-height: 1;
+    }
+    /* Ludo King Vibrant Alternating Tile Palette */
+    .cell.t-0 { background: #fff8e1; color: #5d4037; }
+    .cell.t-1 { background: #ffe082; color: #4e342e; }
+    .cell.t-2 { background: #e1f5fe; color: #01579b; }
+    .cell.t-3 { background: #f3e5f5; color: #4a148c; }
+    .cell.t-4 { background: #e8f5e9; color: #1b5e20; }
+    .cell.cell-100 { background: linear-gradient(135deg, #ffcc00, #ff9800); color: #000; }
+    .cell.cell-100::after { content: '👑'; position: absolute; inset: 0; display: grid; place-items: center; font-size: 4.5cqw; opacity: .85; }
+
+    /* SVG Snakes & Ladders Overlay */
+    .svg-layer { position: absolute; inset: 5px; width: calc(100% - 10px); height: calc(100% - 10px); pointer-events: none; z-index: 5; }
+
+    /* Tokens Layer */
+    .tokens-layer { position: absolute; inset: 5px; pointer-events: none; z-index: 15; }
+    .token {
+      position: absolute; width: 6.4%; height: 6.4%; border-radius: 50%;
+      transform: translate(-50%, -50%);
+      transition: left 0.16s cubic-bezier(.25,.8,.25,1), top 0.16s cubic-bezier(.25,.8,.25,1);
+      border: 2.5px solid #fff; box-shadow: 0 4px 10px rgba(0,0,0,.65), inset 0 -3px 5px rgba(0,0,0,.35);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 3cqw; font-weight: 900; color: #fff;
+    }
+    .token.slide { transition: left 0.65s cubic-bezier(.4,0,.2,1), top 0.65s cubic-bezier(.4,0,.2,1); }
+    .token.c-0 { background: radial-gradient(circle at 35% 30%, #ff7a90, var(--red)); }
+    .token.c-1 { background: radial-gradient(circle at 35% 30%, #69f0ae, var(--green)); }
+    .token.c-2 { background: radial-gradient(circle at 35% 30%, #ffe57f, var(--yellow)); color: #000; }
+    .token.c-3 { background: radial-gradient(circle at 35% 30%, #81d4fa, var(--blue)); }
+
+    /* Bottom Dock */
+    .dock {
+      flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 8px 14px; padding-bottom: calc(8px + env(safe-area-inset-bottom));
+      background: var(--glass); border-top: 1px solid var(--border);
+    }
+    .status-text { flex: 1; font-size: .8rem; font-weight: 700; color: var(--muted); }
+    .status-text strong { color: #fff; display: block; font-size: .92rem; }
+    .turn-timer { font-size: .85rem; font-weight: 900; color: var(--gold); background: rgba(0,0,0,.35); padding: 4px 9px; border-radius: 10px; font-variant-numeric: tabular-nums; display: none; }
+    .turn-timer.danger { color: var(--opp); }
+
+    .dice-btn {
+      width: 54px; height: 54px; border-radius: 15px; background: linear-gradient(145deg, #ffffff, #d9e2ec);
+      color: #0f172a; font-size: 2.1rem; font-weight: 900; display: grid; place-items: center;
+      box-shadow: 0 8px 20px rgba(0,0,0,.5), 0 0 0 2px var(--me); transition: .2s;
+    }
+    .dice-btn:disabled { opacity: .4; box-shadow: 0 4px 10px rgba(0,0,0,.3); cursor: not-allowed; }
+    .dice-btn:active:not(:disabled) { transform: scale(.92); }
+    .dice-btn.rolling { animation: diceSpin 0.32s ease-in-out infinite; }
+    @keyframes diceSpin { 0% { transform: rotate(0deg) scale(1); } 50% { transform: rotate(180deg) scale(1.12); } 100% { transform: rotate(360deg) scale(1); } }
+    .chat-open-btn { background: var(--me); color: #000; padding: 10px 14px; border-radius: 14px; font-weight: 900; font-size: .82rem; }
+
+    /* Turn Banner */
+    .turn-banner {
+      position: fixed; top: 45%; left: 50%; transform: translate(-50%, -50%) scale(0.8);
+      padding: 14px 28px; border-radius: 24px; font-size: 1.3rem; font-weight: 900;
+      letter-spacing: 1.5px; text-transform: uppercase; pointer-events: none; z-index: 400;
+      opacity: 0; transition: all 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+      background: rgba(8, 10, 16, 0.92); backdrop-filter: blur(12px);
+      border: 2px solid var(--me); color: var(--me); box-shadow: 0 12px 35px rgba(0, 255, 102, 0.35);
+    }
+    .turn-banner.opp { border-color: var(--opp); color: #fff; box-shadow: 0 12px 35px rgba(255, 0, 85, 0.35); }
+    .turn-banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+
+    /* Overlays */
+    .overlay { position: fixed; inset: 0; background: rgba(8,10,16,.9); backdrop-filter: blur(10px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; z-index: 100; text-align: center; padding: 24px; }
     .overlay.hidden { display: none; }
-    .chat-container { position: absolute; bottom: 70px; width: 90%; max-width: 380px; background: #161a2b; border-radius: 12px; display: none; flex-direction: column; z-index: 50; }
-    .chat-container.active { display: flex; }
-    .chat-history { height: 120px; overflow-y: auto; padding: 10px; font-size: 0.8rem; }
-    .chat-input-area { display: flex; border-top: 1px solid rgba(255,255,255,.1); }
-    .chat-input-area input { flex: 1; padding: 10px; background: transparent; border: none; color: #fff; outline: none; }
-    .chat-input-area button { padding: 0 15px; background: var(--me); border: none; font-weight: bold; }
+    .setup-card { background: var(--glass); border: 1px solid var(--border); border-radius: 22px; padding: 24px; width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 14px; }
+    .setup-card h1 { font-size: 1.7rem; font-weight: 900; }
+    .opt-label { font-size: .75rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; text-align: left; }
+    .pill-row { display: flex; gap: 8px; }
+    .pill { flex: 1; padding: 10px; border-radius: 12px; background: rgba(255,255,255,.07); font-weight: 800; font-size: .85rem; border: 1px solid transparent; transition: .2s; }
+    .pill.active { background: rgba(0,255,102,.15); border-color: var(--me); color: var(--me); }
+    .btn-primary { background: linear-gradient(135deg, var(--me), #00cc52); color: #000; padding: 13px 28px; border-radius: 24px; font-weight: 900; font-size: .95rem; text-transform: uppercase; letter-spacing: 1px; box-shadow: 0 10px 25px rgba(0,255,102,.3); }
+    .btn-secondary { background: rgba(255,255,255,.1); color: #fff; padding: 12px 22px; border-radius: 24px; font-weight: 800; border: 1px solid var(--border); }
+
+    /* Match Chat */
+    .chat-panel { position: fixed; left: 0; right: 0; bottom: 0; height: 60%; background: rgba(8,10,16,.97); backdrop-filter: blur(16px); border-top-left-radius: 20px; border-top-right-radius: 20px; display: flex; flex-direction: column; z-index: 150; transform: translateY(100%); transition: transform .3s ease; border-top: 1px solid var(--border); }
+    .chat-panel.open { transform: translateY(0); }
+    .chat-header { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--border); font-weight: 800; }
+    .chat-messages { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; font-size: .85rem; }
+    .chat-msg { padding: 7px 11px; background: rgba(255,255,255,.08); border-radius: 12px; align-self: flex-start; max-width: 85%; word-break: break-word; }
+    .chat-msg.mine { align-self: flex-end; background: rgba(0,255,102,.16); }
+    .chat-msg small { display: block; font-size: .65rem; color: var(--muted); font-weight: 700; margin-bottom: 2px; }
+    .chat-msg.mine small { display: none; }
+    .chat-chips { display: flex; gap: 6px; padding: 6px 12px; overflow-x: auto; border-top: 1px solid var(--border); }
+    .chat-chips button { flex-shrink: 0; padding: 5px 10px; background: rgba(255,255,255,.08); border-radius: 12px; font-size: .72rem; font-weight: 700; }
+    .chat-input-wrap { display: flex; gap: 8px; padding: 8px 12px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); }
+    .chat-input-wrap input { flex: 1; padding: 10px 14px; background: rgba(0,0,0,.4); border-radius: 18px; border: 1px solid var(--border); }
+    .chat-send { padding: 10px 18px; background: var(--me); color: #000; border-radius: 18px; font-weight: 900; }
+
+    .toast { position: fixed; bottom: 86px; left: 50%; transform: translateX(-50%) translateY(20px); background: #fff; color: #000; padding: 9px 18px; border-radius: 20px; font-weight: 800; font-size: .82rem; opacity: 0; transition: .25s; z-index: 300; pointer-events: none; }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   </style>
 </head>
 <body>
-  <div class="top-bar">
-    <a href="index.html" class="btn-ghost">⬅ Leave</a>
-    <div id="room-display" style="font-weight:bold; color:var(--me);">MATCHMAKING</div>
-    <button class="btn-ghost" id="toggle-chat" style="display:none;">💬</button>
+
+<div class="top-bar">
+  <a href="index.html" class="btn-ghost">← Leave</a>
+  <div class="mode-badge" id="mode-badge">SNAKE</div>
+  <div class="room-code" id="room-code" style="display:none"></div>
+  <div class="spacer"></div>
+  <button class="btn-resign" id="btn-resign">🏳️ Resign</button>
+  <button class="icon-btn" id="btn-sound" title="Toggle Sound">🔊</button>
+</div>
+
+<div class="players-bar" id="players-bar"></div>
+
+<div class="top-local-dock" id="top-local-dock">
+  <div class="status-text" id="status-top"><strong>Top Side</strong>Waiting…</div>
+  <button class="dice-btn" id="dice-btn-top" disabled>🎲</button>
+</div>
+
+<div class="arena">
+  <div class="board-wrap">
+    <div class="board" id="board"></div>
+    <svg class="svg-layer" id="svg-layer" viewBox="0 0 1000 1000"></svg>
+    <div class="tokens-layer" id="tokens-layer"></div>
   </div>
+</div>
 
-  <div class="scoreboard">
-    <div class="player me" id="card-me"><div>You</div><div style="font-size:1.2rem; font-weight:900;" id="my-pos">Start</div></div>
-    <div class="player opp" id="card-opp"><div>Opponent</div><div style="font-size:1.2rem; font-weight:900;" id="opp-pos">Start</div></div>
+<div class="dock">
+  <div class="status-text" id="status-text"><strong>Ready</strong>Roll the dice to climb!</div>
+  <div class="turn-timer" id="turn-timer">15s</div>
+  <button class="dice-btn" id="dice-btn" disabled>🎲</button>
+  <button class="chat-open-btn" id="btn-chat" style="display:none">💬 Chat</button>
+</div>
+
+<!-- SETUP OVERLAY -->
+<div class="overlay" id="setup-overlay">
+  <div class="setup-card">
+    <h1>🐍 Snakes & Ladders</h1>
+    <div id="setup-count-wrap">
+      <div class="opt-label">Players</div>
+      <div class="pill-row" id="count-pills" style="margin-top:6px">
+        <button class="pill active" data-cnt="2">2 Players</button>
+        <button class="pill" data-cnt="3">3 Players</button>
+        <button class="pill" data-cnt="4">4 Players</button>
+      </div>
+    </div>
+    <div id="setup-bot-wrap" style="display:none">
+      <div class="opt-label">Bot Difficulty</div>
+      <div class="pill-row" id="lvl-pills" style="margin-top:6px">
+        <button class="pill active" data-lvl="normal">Normal</button>
+        <button class="pill" data-lvl="hard">Hard</button>
+        <button class="pill" data-lvl="extreme">Extreme</button>
+      </div>
+    </div>
+    <button class="btn-primary" id="btn-start" style="margin-top:8px">Start Match</button>
   </div>
+</div>
 
-  <div class="board" id="board"></div>
-    
-  <div class="controls">
-    <div class="dice" id="dice">?</div>
-    <button class="btn-primary" id="roll-btn">ROLL DICE</button>
-    <div style="color:var(--muted); font-size:0.8rem;" id="turn-text">Waiting...</div>
+<!-- WAITING OVERLAY -->
+<div class="overlay hidden" id="wait-overlay">
+  <h2 style="font-size:1.8rem;font-weight:900">Waiting for Players…</h2>
+  <p id="wait-sub" style="color:var(--muted)">Share your room code with friends</p>
+  <button class="btn-primary" id="btn-force-start" style="display:none">Start Now</button>
+</div>
+
+<!-- RESIGN OVERLAY -->
+<div class="overlay hidden" id="resign-overlay">
+  <h2 style="font-size:1.6rem" id="resign-title">Resign Match?</h2>
+  <p style="color:var(--muted)" id="resign-desc">You will forfeit this game.</p>
+  <div style="display:flex;gap:12px">
+    <button class="btn-primary" id="resign-yes" style="background:var(--opp);color:#fff">Resign</button>
+    <button class="btn-secondary" id="resign-no">Cancel</button>
   </div>
+</div>
 
-  <div class="overlay" id="start-overlay">
-    <h2>Snakes & Ladders</h2>
-    <p style="color:var(--muted);">Reach 64 to win. 3 AFKs = Loss.</p>
-    <button class="btn-primary" id="start-btn" style="display:none;">Play vs Bot</button>
-    <div id="wait-msg" style="display:none; font-weight:800;">Waiting for opponent...</div>
+<!-- RESULT OVERLAY -->
+<div class="overlay hidden" id="result-overlay">
+  <h1 id="res-title" style="font-size:2.4rem;color:var(--me)">Victory!</h1>
+  <p id="res-desc" style="color:var(--muted)">Reached square 100!</p>
+  <div style="display:flex;gap:12px">
+    <button class="btn-primary" id="btn-again">Play Again</button>
+    <button class="btn-secondary" onclick="location.href='index.html'">Lobby</button>
   </div>
+</div>
 
-  <div class="overlay hidden" id="result-overlay">
-    <h1 id="res-title" style="color:var(--me);">Victory!</h1>
-    <button class="btn-primary" onclick="location.href='index.html'">Back to Lobby</button>
+<!-- CHAT PANEL -->
+<div class="chat-panel" id="chat-panel">
+  <div class="chat-header">
+    <span>💬 Match Chat</span>
+    <button class="btn-ghost" id="chat-close">✕</button>
   </div>
-    
-  <div class="chat-container" id="chat-box">
-    <div class="chat-history" id="chat-hist"></div>
-    <div class="chat-input-area"><input id="chat-inp" placeholder="Type..."><button id="chat-send">➤</button></div>
+  <div class="chat-messages" id="chat-messages"></div>
+  <div class="chat-chips">
+    <button data-chip="Good luck!">Good luck!</button>
+    <button data-chip="Haha snake! 🐍">Haha snake! 🐍</button>
+    <button data-chip="Big ladder! 🪜">Big ladder! 🪜</button>
+    <button data-chip="GG!">GG!</button>
   </div>
+  <div class="chat-input-wrap">
+    <input id="chat-input" maxlength="120" placeholder="Type a message..." autocomplete="off">
+    <button class="chat-send" id="chat-send">Send</button>
+  </div>
+</div>
 
-  <script>
-    const $ = id => document.getElementById(id);
-    const params = new URLSearchParams(location.search);
-    const mode = params.get('mode') || 'bot';
-    const roomId = params.get('room') || '';
-    const isLive = mode !== 'bot';
-    let currentUser = { id: 'local', name: 'You' };
-    try { const u = JSON.parse(localStorage.getItem('swiplay_user')); if(u) currentUser = u; } catch {}
+<div class="turn-banner" id="turn-banner"></div>
+<div class="toast" id="toast"></div>
 
-    const S = { myPos: 0, oppPos: 0, myTurn: true, canRoll: true, phase: 'idle' };
-    const TOTAL = 64;
-    const SNAKES = { 16: 6, 47: 26, 49: 11, 56: 53, 62: 19, 64: 60 };
-    const LADDERS = { 1: 38, 4: 14, 9: 31, 21: 42, 28: 84, 36: 44, 51: 67, 71: 91, 80: 100 };
-    
-    function getNewPos(pos) {
-      if (SNAKES[pos]) return SNAKES[pos];
-      if (LADDERS[pos]) return LADDERS[pos];
-      return pos;
-    }
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const params = new URLSearchParams(location.search);
+  const mode = params.get('mode') || 'bot';
+  const roomId = params.get('room') || '';
+  let botLevel = (params.get('level') || 'normal').replace('high', 'hard');
+  const isLive = mode === 'random' || mode === 'friend';
+  const isLocal = mode === 'local';
+  const isBot = mode === 'bot';
 
-    function renderBoard() {
-      const b = $('board'); b.innerHTML = '';
-      for (let i = 1; i <= TOTAL; i++) {
-        const c = document.createElement('div'); c.className = 'cell';
-        if(i === S.myPos || i === S.oppPos) c.classList.add('active');
-        if (SNAKES[i]) c.textContent = '🐍'; else if (LADDERS[i]) c.textContent = '🪜'; else c.textContent = i;
-        if(S.myPos === i) { const t = document.createElement('div'); t.className = 'token me'; c.appendChild(t); }
-        if(S.oppPos === i) { const t = document.createElement('div'); t.className = 'token opp'; c.appendChild(t); }
-        b.appendChild(c);
+  let currentUser = { id: 'local_' + Math.random().toString(36).slice(2, 7), name: 'You' };
+  try { const u = JSON.parse(localStorage.getItem('swiplay_user')); if (u && u.name) currentUser = u; } catch {}
+
+  // ============================================================
+  // WEB AUDIO SOUND ENGINE
+  // ============================================================
+  const SFX = (() => {
+    let ctx = null, on = true;
+    const get = () => {
+      if (!on) return null;
+      if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      return ctx;
+    };
+    const tone = (f, d, type = 'sine', vol = 0.15, delay = 0, fEnd = null) => {
+      const c = get(); if (!c) return;
+      const t = c.currentTime + delay;
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = type; o.frequency.setValueAtTime(f, t);
+      if (fEnd) o.frequency.exponentialRampToValueAtTime(fEnd, t + d);
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + d);
+      o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + d);
+    };
+    return {
+      toggle() { on = !on; return on; },
+      dice() { [0, 0.06, 0.12, 0.18].forEach(d => tone(260 + Math.random() * 220, 0.04, 'triangle', 0.14, d, 140)); },
+      hop() { tone(420, 0.06, 'sine', 0.13, 0, 580); },
+      six() { tone(523, 0.08, 'triangle', 0.16, 0); tone(784, 0.14, 'triangle', 0.18, 0.08); },
+      ladder() { [440, 554, 659, 880].forEach((f, i) => tone(f, 0.12, 'triangle', 0.16, i * 0.07)); },
+      snake() { tone(480, 0.45, 'sawtooth', 0.14, 0, 110); tone(300, 0.35, 'triangle', 0.12, 0.1, 80); },
+      win() { [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, 0.22, 'triangle', 0.2, i * 0.1)); }
+    };
+  })();
+
+  $('btn-sound').onclick = () => { $('btn-sound').textContent = SFX.toggle() ? '🔊' : '🔇'; };
+  function showToast(m) { const t = $('toast'); t.textContent = m; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2000); }
+  let bannerTimer = null;
+  function showTurnBanner(text, isMine = true) {
+    const b = $('turn-banner');
+    clearTimeout(bannerTimer);
+    b.textContent = text;
+    b.className = `turn-banner show ${isMine ? '' : 'opp'}`;
+    bannerTimer = setTimeout(() => b.classList.remove('show'), 2000);
+  }
+
+  // ============================================================
+  // CLASSIC LUDO KING 10x10 SNAKES & LADDERS MAP
+  // ============================================================
+  const LADDERS = { 4: 25, 13: 46, 33: 49, 42: 63, 50: 69, 62: 81, 74: 92 };
+  const SNAKES  = { 27: 5, 40: 3, 43: 18, 54: 31, 66: 45, 76: 58, 89: 53, 99: 41 };
+  const COLOR_NAMES = ['Red', 'Green', 'Yellow', 'Blue'];
+  const COLOR_HEX = ['#ff3b5c', '#00e676', '#ffca28', '#29b6f6'];
+  const DICE_FACES = ['🎲', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+
+  // Convert square 1..100 to (x%, y%) center on 10x10 boustrophedon board
+  function sqToXY(sq) {
+    if (sq <= 0) return { x: 4, y: 96 };
+    const idx = sq - 1;
+    const rowFromBottom = Math.floor(idx / 10);
+    const colInRow = idx % 10;
+    const col = rowFromBottom % 2 === 0 ? colInRow : 9 - colInRow;
+    const rowFromTop = 9 - rowFromBottom;
+    return { x: (col + 0.5) * 10, y: (rowFromTop + 0.5) * 10 };
+  }
+
+  function buildBoard() {
+    const b = $('board');
+    b.innerHTML = '';
+    for (let r = 0; r < 10; r++) {
+      const rowFromBottom = 9 - r;
+      for (let c = 0; c < 10; c++) {
+        const colInRow = rowFromBottom % 2 === 0 ? c : 9 - c;
+        const num = rowFromBottom * 10 + colInRow + 1;
+        const cell = document.createElement('div');
+        cell.className = `cell t-${(num + r) % 5} ${num === 100 ? 'cell-100' : ''}`;
+        cell.textContent = num;
+        b.appendChild(cell);
       }
-      $('my-pos').textContent = S.myPos === 0 ? 'Start' : 'Pos ' + S.myPos;
-      $('opp-pos').textContent = S.oppPos === 0 ? 'Start' : 'Pos ' + S.oppPos;
-      $('card-me').classList.toggle('active', S.myTurn && S.phase === 'playing');
-      $('card-opp').classList.toggle('active', !S.myTurn && S.phase === 'playing');
-      $('roll-btn').disabled = !(isLive ? S.myTurn : true) || !S.canRoll || S.phase !== 'playing';
-      $('turn-text').textContent = S.phase !== 'playing' ? "Waiting..." : (S.myTurn ? "Your Turn" : "Opponent's Turn");
+    }
+    drawSnakesAndLadders();
+  }
+
+  function drawSnakesAndLadders() {
+    const svg = $('svg-layer');
+    let html = '';
+
+    // Draw Ladders (Golden/Wood rails + rungs)
+    Object.entries(LADDERS).forEach(([from, to]) => {
+      const a = sqToXY(Number(from)), b = sqToXY(Number(to));
+      const x1 = a.x * 10, y1 = a.y * 10, x2 = b.x * 10, y2 = b.y * 10;
+      const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy);
+      const nx = (-dy / len) * 14, ny = (dx / len) * 14;
+
+      html += `<line x1="${x1+nx}" y1="${y1+ny}" x2="${x2+nx}" y2="${y2+ny}" stroke="#8d5524" stroke-width="8" stroke-linecap="round"/>`;
+      html += `<line x1="${x1-nx}" y1="${y1-ny}" x2="${x2-nx}" y2="${y2-ny}" stroke="#8d5524" stroke-width="8" stroke-linecap="round"/>`;
+      html += `<line x1="${x1+nx}" y1="${y1+ny}" x2="${x2+nx}" y2="${y2+ny}" stroke="#f5c16c" stroke-width="4" stroke-linecap="round"/>`;
+      html += `<line x1="${x1-nx}" y1="${y1-ny}" x2="${x2-nx}" y2="${y2-ny}" stroke="#f5c16c" stroke-width="4" stroke-linecap="round"/>`;
+
+      const steps = Math.max(3, Math.floor(len / 38));
+      for (let i = 1; i < steps; i++) {
+        const t = i / steps;
+        const rx = x1 + dx * t, ry = y1 + dy * t;
+        html += `<line x1="${rx+nx}" y1="${ry+ny}" x2="${rx-nx}" y2="${ry-ny}" stroke="#8d5524" stroke-width="7" stroke-linecap="round"/>`;
+        html += `<line x1="${rx+nx}" y1="${ry+ny}" x2="${rx-nx}" y2="${ry-ny}" stroke="#ffe082" stroke-width="3.5" stroke-linecap="round"/>`;
+      }
+    });
+
+    // Draw Snakes (Curved S-body + head + eyes)
+    const snakeColors = ['#e53935', '#8e24aa', '#00897b', '#fb8c00', '#d81b60', '#3949ab', '#43a047', '#f4511e'];
+    Object.entries(SNAKES).forEach(([head, tail], idx) => {
+      const a = sqToXY(Number(head)), b = sqToXY(Number(tail));
+      const x1 = a.x * 10, y1 = a.y * 10, x2 = b.x * 10, y2 = b.y * 10;
+      const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+      const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy);
+      const nx = (-dy / len) * 55, ny = (dx / len) * 55;
+      const c1x = (x1 + mx) / 2 + nx, c1y = (y1 + my) / 2 + ny;
+      const c2x = (x2 + mx) / 2 - nx, c2y = (y2 + my) / 2 - ny;
+      const col = snakeColors[idx % snakeColors.length];
+
+      html += `<path d="M ${x1} ${y1} Q ${c1x} ${c1y}, ${mx} ${my} T ${x2} ${y2}" fill="none" stroke="rgba(0,0,0,0.35)" stroke-width="20" stroke-linecap="round"/>`;
+      html += `<path d="M ${x1} ${y1} Q ${c1x} ${c1y}, ${mx} ${my} T ${x2} ${y2}" fill="none" stroke="${col}" stroke-width="14" stroke-linecap="round"/>`;
+      html += `<path d="M ${x1} ${y1} Q ${c1x} ${c1y}, ${mx} ${my} T ${x2} ${y2}" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="4" stroke-dasharray="10 14" stroke-linecap="round"/>`;
+      // Snake Head
+      html += `<circle cx="${x1}" cy="${y1}" r="14" fill="${col}" stroke="#fff" stroke-width="2"/>`;
+      html += `<circle cx="${x1-4}" cy="${y1-4}" r="3" fill="#fff"/><circle cx="${x1+4}" cy="${y1-4}" r="3" fill="#fff"/>`;
+      html += `<circle cx="${x1-4}" cy="${y1-4}" r="1.5" fill="#000"/><circle cx="${x1+4}" cy="${y1-4}" r="1.5" fill="#000"/>`;
+    });
+
+    svg.innerHTML = html;
+  }
+  buildBoard();
+
+  // ============================================================
+  // GAME STATE & ANIMATION
+  // ============================================================
+  const S = { players: [], turnIdx: 0, sixStreak: 0, phase: 'setup', myColor: 0, animating: false };
+  let tokenEls = {}, turnTimerInt = null;
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+  function createTokensUI() {
+    const layer = $('tokens-layer');
+    layer.innerHTML = '';
+    tokenEls = {};
+    S.players.forEach(p => {
+      const el = document.createElement('div');
+      el.className = `token c-${p.color}`;
+      el.textContent = p.name[0].toUpperCase();
+      layer.appendChild(el);
+      tokenEls[p.color] = el;
+    });
+    renderPlayersBar();
+    positionAllTokens();
+  }
+
+  function renderPlayersBar() {
+    const bar = $('players-bar');
+    bar.innerHTML = '';
+    S.players.forEach((p, idx) => {
+      const chip = document.createElement('div');
+      chip.className = `p-chip c-${p.color} ${idx === S.turnIdx ? 'active' : ''} ${p.out ? 'out' : ''}`;
+      chip.innerHTML = `<div class="p-dot" style="background:${COLOR_HEX[p.color]}"></div><span class="p-name">${p.name}</span><span class="p-pos">${p.pos}</span>`;
+      bar.appendChild(chip);
+    });
+  }
+
+  function positionAllTokens() {
+    const groups = {};
+    S.players.forEach(p => {
+      const k = p.pos;
+      if (!groups[k]) groups[k] = [];
+      groups[k].push(p);
+    });
+    Object.values(groups).forEach(g => {
+      g.forEach((p, idx) => {
+        const el = tokenEls[p.color];
+        if (!el) return;
+        const xy = sqToXY(p.pos);
+        let ox = 0, oy = 0;
+        if (g.length > 1) {
+          const ang = (Math.PI * 2 * idx) / g.length;
+          ox = Math.cos(ang) * 1.6; oy = Math.sin(ang) * 1.6;
+        }
+        el.style.left = (xy.x + ox) + '%';
+        el.style.top = (xy.y + oy) + '%';
+      });
+    });
+  }
+
+  function setStatus(title, sub, side = 'bottom') {
+    const el = side === 'top' ? $('status-top') : $('status-text');
+    el.innerHTML = `<strong>${title}</strong>${sub}`;
+  }
+
+  function startTurnCountdown(sec = 15) {
+    clearInterval(turnTimerInt);
+    const el = $('turn-timer');
+    if (!isLive) { el.style.display = 'none'; return; }
+    let left = sec;
+    el.style.display = 'block'; el.textContent = `${left}s`; el.classList.remove('danger');
+    turnTimerInt = setInterval(() => {
+      left--;
+      el.textContent = `${Math.max(0, left)}s`;
+      if (left <= 5) el.classList.add('danger');
+      if (left <= 0) clearInterval(turnTimerInt);
+    }, 1000);
+  }
+
+  async function animateStepMove(player, roll) {
+    S.animating = true;
+    const el = tokenEls[player.color];
+    const target = player.pos + roll;
+
+    if (target > 100) {
+      showToast(`${player.name} needs exact ${100 - player.pos} to win!`);
+      await sleep(500);
+      S.animating = false;
+      return;
     }
 
-    function showResult(win) {
-      S.phase = 'over';
-      $('res-title').textContent = win ? "Victory!" : "Defeat!";
-      $('res-title').style.color = win ? "var(--me)" : "var(--opp)";
-      $('result-overlay').classList.remove('hidden');
+    for (let s = player.pos + 1; s <= target; s++) {
+      player.pos = s;
+      const xy = sqToXY(s);
+      el.style.left = xy.x + '%'; el.style.top = xy.y + '%';
+      SFX.hop();
+      renderPlayersBar();
+      await sleep(165);
     }
 
-    if (!isLive) {
-      $('start-overlay').classList.add('hidden');
-      $('start-btn').style.display = 'inline-block';
-      $('start-btn').onclick = () => { $('start-overlay').classList.add('hidden'); S.phase = 'playing'; renderBoard(); };
-      
-      $('roll-btn').onclick = () => {
-        if(!S.canRoll || S.phase !== 'playing') return;
-        S.canRoll = false;
-        const roll = Math.floor(Math.random() * 6) + 1;
-        $('dice').textContent = roll;
-        S.myPos = getNewPos(Math.min(TOTAL, S.myPos + roll));
-        renderBoard();
-        if(S.myPos >= TOTAL) return showResult(true);
-        
-        setTimeout(() => {
-          S.myTurn = false; renderBoard();
-          setTimeout(() => {
-            const botRoll = Math.floor(Math.random() * 6) + 1;
-            $('dice').textContent = botRoll;
-            S.oppPos = getNewPos(Math.min(TOTAL, S.oppPos + botRoll));
-            renderBoard();
-            if(S.oppPos >= TOTAL) return showResult(false);
-            S.myTurn = true; S.canRoll = true; renderBoard();
-          }, 1000);
-        }, 500);
-      };
+    if (LADDERS[player.pos]) {
+      const dest = LADDERS[player.pos];
+      showToast(`🪜 ${player.name} climbed ${player.pos} → ${dest}!`);
+      SFX.ladder();
+      el.classList.add('slide');
+      player.pos = dest;
+      const xy = sqToXY(dest);
+      el.style.left = xy.x + '%'; el.style.top = xy.y + '%';
+      renderPlayersBar();
+      await sleep(680);
+      el.classList.remove('slide');
+    } else if (SNAKES[player.pos]) {
+      const dest = SNAKES[player.pos];
+      showToast(`🐍 ${player.name} bitten! ${player.pos} → ${dest}`);
+      SFX.snake();
+      el.classList.add('slide');
+      player.pos = dest;
+      const xy = sqToXY(dest);
+      el.style.left = xy.x + '%'; el.style.top = xy.y + '%';
+      renderPlayersBar();
+      await sleep(680);
+      el.classList.remove('slide');
     }
 
-    let socket = null;
+    positionAllTokens();
+    S.animating = false;
+  }
+
+  function showWinner(name, colorHex, desc) {
+    S.phase = 'over';
+    clearInterval(turnTimerInt);
+    SFX.win();
+    $('res-title').textContent = `${name} Wins!`;
+    $('res-title').style.color = colorHex || 'var(--me)';
+    $('res-desc').textContent = desc;
+    $('result-overlay').classList.remove('hidden');
+  }
+
+  // ============================================================
+  // LOCAL & BOT TURN FLOW
+  // ============================================================
+  const isTopSide = p => isLocal && (p.color === 1 || p.color === 2);
+
+  function advanceLocalTurn() {
+    for (let i = 0; i < S.players.length; i++) {
+      S.turnIdx = (S.turnIdx + 1) % S.players.length;
+      if (!S.players[S.turnIdx].out) break;
+    }
+  }
+
+  function startTurn() {
+    renderPlayersBar();
+    const cur = S.players[S.turnIdx];
+    S.phase = 'roll';
+    const top = isTopSide(cur);
+    $('dice-btn').textContent = '🎲'; $('dice-btn-top').textContent = '🎲';
+
+    if (cur.isBot) {
+      $('dice-btn').disabled = true; $('dice-btn-top').disabled = true;
+      setStatus(`${cur.name}'s Turn`, 'Bot is rolling…', 'bottom');
+      setTimeout(rollOfflineDice, 550);
+    } else if (isLocal) {
+      $('dice-btn').disabled = top; $('dice-btn-top').disabled = !top;
+      setStatus(top ? 'Waiting…' : `${cur.name}'s Turn`, top ? `${cur.name} is rolling` : 'Tap dice to roll', 'bottom');
+      setStatus(top ? `${cur.name}'s Turn` : 'Waiting…', top ? 'Tap dice to roll' : `${cur.name} is rolling`, 'top');
+    } else {
+      $('dice-btn').disabled = false;
+      setStatus(`${cur.name}'s Turn`, 'Tap the dice to roll', 'bottom');
+    }
+  }
+
+  async function rollOfflineDice() {
+    if (S.phase !== 'roll' || S.animating) return;
+    const cur = S.players[S.turnIdx];
+    const top = isTopSide(cur);
+    const dBtn = top ? $('dice-btn-top') : $('dice-btn');
+    S.phase = 'anim';
+    $('dice-btn').disabled = true; $('dice-btn-top').disabled = true;
+    dBtn.classList.add('rolling'); SFX.dice();
+    await sleep(340);
+    dBtn.classList.remove('rolling');
+
+    // Slight luck bias for Hard/Extreme bots
+    let roll = Math.floor(Math.random() * 6) + 1;
+    if (cur.isBot && botLevel !== 'normal') {
+      const bias = botLevel === 'extreme' ? 0.35 : 0.18;
+      if (Math.random() < bias) {
+        const ladderRoll = [1,2,3,4,5,6].find(r => LADDERS[cur.pos + r]);
+        if (ladderRoll) roll = ladderRoll;
+        else if (SNAKES[cur.pos + roll]) roll = (roll % 6) + 1;
+      }
+    }
+
+    dBtn.textContent = DICE_FACES[roll];
+    if (roll === 6) {
+      SFX.six();
+      S.sixStreak++;
+      if (S.sixStreak === 3) {
+        showToast(`${cur.name} rolled three 6s! Turn lost.`);
+        S.sixStreak = 0;
+        await sleep(650);
+        advanceLocalTurn();
+        return startTurn();
+      }
+    } else {
+      S.sixStreak = 0;
+    }
+
+    await animateStepMove(cur, roll);
+    if (cur.pos === 100) return showWinner(cur.name, COLOR_HEX[cur.color], 'Reached square 100!');
+
+    if (roll !== 6) advanceLocalTurn();
+    else showToast(`${cur.name} rolled 6! Bonus roll!`);
+    startTurn();
+  }
+
+  $('dice-btn').onclick = () => {
     if (isLive) {
-      $('start-overlay').style.display = 'none';
-      $('wait-msg').style.display = 'block';
-      $('toggle-chat').style.display = 'block';
-      if(mode === 'friend') $('room-display').textContent = 'ROOM: ' + roomId;
+      if (S.phase === 'roll' && S.players[S.turnIdx]?.color === S.myColor) {
+        $('dice-btn').disabled = true;
+        socket.emit('snake:roll');
+      }
+    } else rollOfflineDice();
+  };
+  $('dice-btn-top').onclick = () => { if (isLocal) rollOfflineDice(); };
 
-      socket = io(SERVER_URL);
-      socket.on('connect', () => { socket.emit('hello', currentUser); socket.emit('game:ready', { roomId }); });
-      
-      socket.on('match:start', (data) => {
-        $('start-overlay').classList.add('hidden');
-        S.phase = 'playing'; S.myPos = 0; S.oppPos = 0; S.myTurn = true; S.canRoll = true;
-        renderBoard();
-      });
-
-      socket.on('snake:state', (data) => {
-        S.myPos = data.myPos; S.oppPos = data.oppPos; S.myTurn = data.turn === currentUser.id; S.canRoll = true;
-        renderBoard();
-        if(data.winner) showResult(data.winner === currentUser.id);
-      });
-
-      socket.on('game:chat_receive', (msg) => {
-        const d = document.createElement('div'); d.innerHTML = `<b style="color:var(--me)">${msg.name}:</b> ${msg.text}`;
-        $('chat-hist').appendChild(d); $('chat-hist').scrollTop = 9999;
-      });
-
-      $('roll-btn').onclick = () => {
-        if(!S.myTurn || !S.canRoll) return;
-        S.canRoll = false; socket.emit('snake:roll');
-      };
-      
-      $('toggle-chat').onclick = () => $('chat-box').classList.toggle('active');
-      $('chat-send').onclick = () => { if($('chat-inp').value.trim()) { socket.emit('game:chat', $('chat-inp').value); $('chat-inp').value=''; } };
+  // ============================================================
+  // RESIGN
+  // ============================================================
+  $('btn-resign').onclick = () => {
+    if (S.phase === 'setup' || S.phase === 'over') return;
+    $('resign-overlay').classList.remove('hidden');
+  };
+  $('resign-no').onclick = () => $('resign-overlay').classList.add('hidden');
+  $('resign-yes').onclick = () => {
+    $('resign-overlay').classList.add('hidden');
+    if (isLive) socket.emit('snake:resign');
+    else if (isBot) showWinner('Bot', 'var(--opp)', 'You resigned.');
+    else {
+      const cur = S.players[S.turnIdx]; cur.out = true;
+      const alive = S.players.filter(p => !p.out);
+      if (alive.length === 1) showWinner(alive[0].name, COLOR_HEX[alive[0].color], 'Other players resigned.');
+      else { advanceLocalTurn(); startTurn(); }
     }
-    renderBoard();
-  </script>
+  };
+
+  // ============================================================
+  // SETUP (LOCAL / BOT)
+  // ============================================================
+  let selectedCount = 2;
+  if (!isLive) {
+    $('mode-badge').textContent = isBot ? 'VS BOT' : 'LOCAL';
+    $('setup-bot-wrap').style.display = isBot ? 'block' : 'none';
+    if (isLocal) $('top-local-dock').classList.add('show');
+
+    document.querySelectorAll('#count-pills .pill').forEach(b => {
+      b.onclick = () => {
+        document.querySelectorAll('#count-pills .pill').forEach(x => x.classList.remove('active'));
+        b.classList.add('active'); selectedCount = parseInt(b.dataset.cnt);
+      };
+    });
+    document.querySelectorAll('#lvl-pills .pill').forEach(b => {
+      b.classList.toggle('active', b.dataset.lvl === botLevel);
+      b.onclick = () => {
+        document.querySelectorAll('#lvl-pills .pill').forEach(x => x.classList.remove('active'));
+        b.classList.add('active'); botLevel = b.dataset.lvl;
+      };
+    });
+
+    function startOffline() {
+      $('setup-overlay').classList.add('hidden');
+      $('result-overlay').classList.add('hidden');
+      const colors = selectedCount === 2 ? [0, 2] : selectedCount === 3 ? [0, 1, 2] : [0, 1, 2, 3];
+      S.players = colors.map((c, i) => ({
+        color: c,
+        name: i === 0 ? (isBot ? currentUser.name : COLOR_NAMES[c]) : (isBot ? `Bot ${i}` : COLOR_NAMES[c]),
+        isBot: isBot && i > 0, out: false, pos: 0
+      }));
+      S.turnIdx = 0; S.sixStreak = 0;
+      createTokensUI();
+      startTurn();
+      showTurnBanner(isBot ? '⚡ Your Turn!' : `⚡ ${S.players[0].name}'s Turn!`, true);
+    }
+    $('btn-start').onclick = startOffline;
+    $('btn-again').onclick = startOffline;
+  }
+
+  // ============================================================
+  // ONLINE MODE
+  // ============================================================
+  let socket = null;
+  if (isLive) {
+    $('setup-overlay').classList.add('hidden');
+    $('wait-overlay').classList.remove('hidden');
+    $('mode-badge').textContent = mode === 'friend' ? 'CUSTOM' : 'RANDOM 2P';
+    $('btn-chat').style.display = 'block';
+    $('btn-again').style.display = 'none';
+    if (mode === 'friend') {
+      $('room-code').textContent = 'ROOM: ' + roomId;
+      $('room-code').style.display = 'block';
+      $('wait-sub').textContent = `Room ${roomId} — Waiting for 2–4 players…`;
+    } else $('wait-sub').textContent = 'Finding a random opponent…';
+
+    socket = io(SERVER_URL);
+    socket.on('connect', () => {
+      socket.emit('hello', currentUser);
+      if (mode === 'friend') socket.emit('game:ready', { roomId });
+      else socket.emit('room:enter', { gameId: 'snake', mode: 'random' });
+    });
+
+    socket.on('match:found', d => {
+      socket.emit('game:ready', { roomId: d.room });
+      window.history.replaceState({}, '', `?mode=friend&room=${d.room}`);
+    });
+
+    socket.on('snake:lobby', ({ count, isHost }) => {
+      $('wait-sub').textContent = `${count} player(s) joined (2–4 players)`;
+      if (isHost && count >= 2) $('btn-force-start').style.display = 'inline-block';
+    });
+    $('btn-force-start').onclick = () => socket.emit('snake:start_custom');
+
+    socket.on('match:start', data => {
+      $('wait-overlay').classList.add('hidden');
+      const list = data.players || data.profiles || [];
+      const cols = list.length === 2 ? [0, 2] : list.length === 3 ? [0, 1, 2] : [0, 1, 2, 3];
+      S.players = list.map((p, i) => ({
+        color: p.color !== undefined ? p.color : cols[i],
+        name: p.name || p.profile?.name || `Player ${i + 1}`,
+        userId: p.userId || p.id, isBot: false, out: false, pos: 0
+      }));
+      const me = S.players.find(p => String(p.userId) === String(currentUser.id));
+      S.myColor = me ? me.color : 0;
+      S.turnIdx = 0; S.phase = 'roll';
+      createTokensUI();
+      updateOnlineTurn();
+      const first = S.players[0];
+      showTurnBanner(first.color === S.myColor ? '⚡ Your Turn!' : `${first.name}'s Turn`, first.color === S.myColor);
+    });
+
+    socket.on('snake:rolled', async ({ playerIdx, roll, skipped, nextTurnIdx, winnerName }) => {
+      const p = S.players[playerIdx];
+      $('dice-btn').classList.add('rolling'); SFX.dice();
+      await sleep(320);
+      $('dice-btn').classList.remove('rolling');
+      $('dice-btn').textContent = DICE_FACES[roll];
+      if (roll === 6) SFX.six();
+
+      if (skipped) {
+        showToast(`${p.name} rolled three 6s! Turn lost.`);
+      } else {
+        await animateStepMove(p, roll);
+      }
+      if (winnerName) {
+        const w = S.players.find(x => x.name === winnerName);
+        showWinner(winnerName, w ? COLOR_HEX[w.color] : 'var(--me)', 'Reached square 100!');
+      } else {
+        S.turnIdx = nextTurnIdx; S.phase = 'roll';
+        updateOnlineTurn();
+      }
+    });
+
+    socket.on('snake:player_out', ({ userId, reason, nextTurnIdx, winnerName }) => {
+      const pl = S.players.find(x => String(x.userId) === String(userId));
+      if (pl) { pl.out = true; showToast(`${pl.name} ${reason}`); }
+      renderPlayersBar();
+      if (winnerName) {
+        const w = S.players.find(x => x.name === winnerName);
+        showWinner(winnerName, w ? COLOR_HEX[w.color] : 'var(--me)', reason);
+      } else if (nextTurnIdx !== undefined) {
+        S.turnIdx = nextTurnIdx; S.phase = 'roll';
+        updateOnlineTurn();
+      }
+    });
+
+    function updateOnlineTurn() {
+      renderPlayersBar();
+      const cur = S.players[S.turnIdx];
+      if (!cur) return;
+      const isMe = cur.color === S.myColor;
+      $('dice-btn').disabled = !isMe;
+      $('dice-btn').textContent = '🎲';
+      setStatus(isMe ? 'Your Turn!' : `${cur.name}'s Turn`, isMe ? 'Tap dice to roll' : 'Waiting for roll…');
+      startTurnCountdown(15);
+    }
+
+    // Match Chat
+    $('btn-chat').onclick = () => $('chat-panel').classList.toggle('open');
+    $('chat-close').onclick = () => $('chat-panel').classList.remove('open');
+    function sendChat() {
+      const val = $('chat-input').value.trim(); if (!val) return;
+      socket.emit('game:chat', { text: val });
+      $('chat-input').value = '';
+    }
+    $('chat-send').onclick = sendChat;
+    $('chat-input').onkeypress = e => { if (e.key === 'Enter') sendChat(); };
+    document.querySelectorAll('.chat-chips button').forEach(b => { b.onclick = () => { $('chat-input').value = b.dataset.chip; sendChat(); }; });
+    socket.on('game:chat_receive', m => {
+      const mine = String(m.senderId) === String(currentUser.id);
+      const d = document.createElement('div');
+      d.className = `chat-msg ${mine ? 'mine' : ''}`;
+      d.innerHTML = `<small>${m.name}</small><span></span>`;
+      d.querySelector('span').textContent = m.text;
+      $('chat-messages').appendChild(d);
+      $('chat-messages').scrollTop = $('chat-messages').scrollHeight;
+    });
+  }
+})();
+</script>
+<script src="guard.js"></script>
 </body>
 </html>
