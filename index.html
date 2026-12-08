@@ -285,6 +285,47 @@
     .reaction-pill.mine { border-color: var(--accent); background: rgba(0,255,102,0.15); }
     .reply-bar { display: none; align-items: center; justify-content: space-between; background: rgba(0,255,102,0.1); border-left: 3px solid var(--accent); padding: 6px 10px; border-radius: 8px; font-size: 0.75rem; margin-bottom: 4px; }
     .reply-bar.active { display: flex; }
+  /* Separate Creative Tools Section */
+.tools-section { margin: 20px 0 24px; }
+.tools-heading {
+  font-size: 0.78rem; font-weight: 800; letter-spacing: 1.5px;
+  text-transform: uppercase; color: #38bdf8; margin-bottom: 10px;
+  display: flex; align-items: center; gap: 6px;
+}
+.tool-card {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  padding: 16px 18px; border-radius: 18px; text-decoration: none; color: #fff;
+  background: linear-gradient(135deg, rgba(0, 255, 65, 0.1), rgba(56, 189, 248, 0.1));
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+}
+.tool-card:hover {
+  transform: translateY(-2px);
+  border-color: #00ff66;
+  box-shadow: 0 12px 32px rgba(0, 255, 102, 0.2);
+}
+.tool-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.tool-icon {
+  width: 48px; height: 48px; border-radius: 14px; flex-shrink: 0;
+  background: rgba(0, 255, 65, 0.14); border: 1px solid rgba(0, 255, 65, 0.4);
+  color: #00ff66; font-family: ui-monospace, monospace; font-weight: 900; font-size: 1.15rem;
+  display: grid; place-items: center;
+}
+.tool-info h3 { font-size: 1rem; font-weight: 900; margin-bottom: 2px; display: flex; align-items: center; gap: 8px; }
+.tool-tag {
+  font-size: 0.62rem; font-weight: 900; padding: 2px 7px; border-radius: 8px;
+  background: #38bdf8; color: #000; letter-spacing: 0.5px;
+}
+.tool-info p { font-size: 0.8rem; color: #9ca3af; }
+.tool-cta {
+  flex-shrink: 0; background: #00ff66; color: #000; font-weight: 900;
+  font-size: 0.8rem; padding: 9px 16px; border-radius: 14px;
+}
+@media (max-width: 520px) {
+  .tool-card { flex-direction: column; align-items: stretch; }
+  .tool-cta { text-align: center; }
+}
   </style>
 </head>
 <body>
@@ -411,6 +452,19 @@
         
         <div class="games-grid-container active" id="games-view">
           <div class="games-grid" id="games-grid"></div>
+          <section class="tools-section">
+  <div class="tools-heading">🛠️ Creative Studio</div>
+  <a href="ascii.html" class="tool-card">
+    <div class="tool-left">
+      <div class="tool-icon">#_</div>
+      <div class="tool-info">
+        <h3>ASCII.MOV <span class="tool-tag">FREE TOOL</span></h3>
+        <p>Convert any video to Matrix ASCII art with original audio & download.</p>
+      </div>
+    </div>
+    <span class="tool-cta">Open Studio →</span>
+  </a>
+</section>
         </div>
 
         <div class="leaderboard-container" id="leaderboard-view">
