@@ -99,6 +99,24 @@
       pointer-events: none;
     }
 
+    .crt-overlay::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 0.75rem;
+      background: radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.65) 100%);
+    }
+
+    @keyframes crtFlicker {
+      0%, 100% { opacity: 0.40; }
+      50% { opacity: 0.34; }
+      52% { opacity: 0.44; }
+    }
+
+    .crt-flicker {
+      animation: crtFlicker 0.15s infinite;
+    }
+
     .drop-active {
       border-color: #00ff41 !important;
       background: rgba(0, 255, 65, 0.08) !important;
@@ -125,11 +143,7 @@
     <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
       <div class="flex items-center gap-3">
         <div class="flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-400/40 bg-emerald-500/10 font-mono-code text-sm font-bold text-emerald-400 shadow-[0_0_15px_rgba(0,255,65,0.2)]">
-          <a href="index.html" class="rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-zinc-300 transition hover:border-emerald-400/50 hover:text-white">
-  ← Back
-</a>
           #_
-          
         </div>
         <div>
           <h1 class="font-mono-code text-base font-bold tracking-tight text-white sm:text-lg">
@@ -140,6 +154,10 @@
       </div>
 
       <div class="flex items-center gap-2 sm:gap-3">
+        <button id="webcamHeaderBtn" type="button" class="flex items-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3.5 py-2 text-xs font-medium text-rose-300 transition hover:border-rose-400 hover:bg-rose-500/20">
+          <span class="h-2 w-2 rounded-full bg-rose-500"></span>
+          <span id="webcamHeaderBtnText">Live Webcam</span>
+        </button>
         <label for="videoFileInput" class="cursor-pointer rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-medium text-zinc-200 transition hover:border-emerald-400/50 hover:bg-emerald-500/10 hover:text-emerald-300">
           + Upload Video
         </label>
@@ -167,22 +185,34 @@
             </div>
             <h2 class="font-mono-code text-lg font-semibold text-white">Drop a video clip here</h2>
             <p class="mt-2 text-xs leading-relaxed text-zinc-400 sm:text-sm">
-              Supports <span class="text-zinc-200">MP4, WebM, MOV</span>. Runs 100% locally in your browser with real-time ASCII rendering and original audio sync.
+              Supports <span class="text-zinc-200">MP4, WebM, MOV</span> or <span class="text-rose-300">Live Webcam</span>. Runs 100% locally in your browser with real-time ASCII rendering and audio sync.
             </p>
-            <button id="browseBtn" type="button" class="mt-5 rounded-xl bg-emerald-500 px-5 py-2.5 text-xs font-semibold text-zinc-950 shadow-[0_0_20px_rgba(0,255,65,0.35)] transition hover:bg-emerald-400 active:scale-95">
-              Select Video File
-            </button>
+            <div class="mt-5 flex flex-wrap items-center justify-center gap-3">
+              <button id="browseBtn" type="button" class="rounded-xl bg-emerald-500 px-5 py-2.5 text-xs font-semibold text-zinc-950 shadow-[0_0_20px_rgba(0,255,65,0.35)] transition hover:bg-emerald-400 active:scale-95">
+                Select Video File
+              </button>
+              <button id="emptyWebcamBtn" type="button" class="flex items-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/15 px-5 py-2.5 text-xs font-semibold text-rose-200 transition hover:bg-rose-500/25 active:scale-95">
+                <span class="h-2 w-2 rounded-full bg-rose-500"></span>
+                <span>Use Live Webcam</span>
+              </button>
+            </div>
           </div>
 
           <!-- Output ASCII Canvas -->
           <div id="canvasWrapper" class="relative hidden w-full flex-col items-center justify-center">
             <canvas id="asciiCanvas" class="max-h-[68vh] w-auto max-w-full rounded-xl bg-[#050505] shadow-2xl"></canvas>
-            <div id="crtOverlay" class="crt-overlay absolute inset-0 rounded-xl opacity-40"></div>
+            <div id="crtOverlay" class="crt-overlay crt-flicker absolute inset-0 rounded-xl opacity-40"></div>
+
+            <!-- Live Webcam Badge -->
+            <div id="liveCamBadge" class="hidden absolute top-3 left-3 items-center gap-2 rounded-full border border-rose-500/50 bg-black/80 px-3 py-1 text-xs font-mono-code font-bold text-rose-400 backdrop-blur-md">
+              <span class="h-2 w-2 animate-pulse rounded-full bg-rose-500"></span>
+              <span>LIVE CAM</span>
+            </div>
 
             <!-- Live Recording Badge -->
-            <div id="recordingBadge" class="hidden absolute top-3 left-3 items-center gap-2 rounded-full border border-red-500/40 bg-black/80 px-3 py-1 text-xs font-mono-code text-red-400 backdrop-blur-md">
+            <div id="recordingBadge" class="hidden absolute top-3 right-3 items-center gap-2 rounded-full border border-red-500/40 bg-black/80 px-3 py-1 text-xs font-mono-code text-red-400 backdrop-blur-md">
               <span class="h-2 w-2 animate-ping rounded-full bg-red-500"></span>
-              <span>REC + AUDIO</span>
+              <span id="recordingBadgeText">REC + AUDIO</span>
             </div>
 
             <!-- Resolution / FPS Tag -->
@@ -195,7 +225,7 @@
         <!-- Playback & Timeline Bar -->
         <div id="playbackBar" class="glass-panel rounded-2xl p-4 opacity-50 pointer-events-none transition-opacity">
           <!-- Scrubbing Timeline -->
-          <div class="mb-3 flex items-center gap-3">
+          <div id="timelineRow" class="mb-3 flex items-center gap-3">
             <span id="currentTimeLabel" class="font-mono-code text-xs text-zinc-400 w-11 text-right">00:00</span>
             <input id="seekSlider" type="range" min="0" max="100" step="0.01" value="0" class="w-full" />
             <span id="durationLabel" class="font-mono-code text-xs text-zinc-400 w-11">00:00</span>
@@ -203,7 +233,7 @@
 
           <!-- Transport Buttons -->
           <div class="flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
               <button id="playPauseBtn" type="button" class="flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2 text-xs font-semibold text-white transition hover:bg-white/20">
                 <span id="playPauseIcon">▶</span>
                 <span id="playPauseText">Play</span>
@@ -218,10 +248,22 @@
                 <span>🔁</span>
                 <span class="hidden sm:inline">Loop: On</span>
               </button>
+
+              <select id="speedSelect" class="rounded-xl border border-white/10 bg-zinc-900/90 px-2.5 py-2 text-xs text-zinc-300 outline-none" title="Playback Speed">
+                <option value="0.5">0.5x</option>
+                <option value="1" selected>1x</option>
+                <option value="1.5">1.5x</option>
+                <option value="2">2x</option>
+              </select>
+
+              <button id="stopWebcamBtn" type="button" class="hidden items-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-500/15 px-3 py-2 text-xs font-semibold text-rose-300 transition hover:bg-rose-500/25">
+                <span>⏹</span>
+                <span>Stop Webcam</span>
+              </button>
             </div>
 
             <div class="flex items-center gap-2 text-xs text-zinc-400 font-mono-code">
-              <span id="fileNameLabel" class="max-w-[180px] sm:max-w-[260px] truncate text-zinc-300">No file loaded</span>
+              <span id="fileNameLabel" class="max-w-[180px] sm:max-w-[260px] truncate text-zinc-300">No source loaded</span>
             </div>
           </div>
         </div>
@@ -262,6 +304,33 @@
                   <span class="block font-mono-code font-bold">Amber CRT</span>
                   <span class="text-[10px] text-amber-400/70">#FFB000 Retro</span>
                 </button>
+                <button type="button" data-mode="cyber" class="color-mode-btn rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-left text-xs font-medium text-zinc-300 transition hover:border-white/25">
+                  <span class="block font-mono-code font-bold">Cyberpunk</span>
+                  <span class="text-[10px] text-pink-400/70">#FF2BD6 Neon</span>
+                </button>
+                <button type="button" data-mode="ice" class="color-mode-btn rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-left text-xs font-medium text-zinc-300 transition hover:border-white/25">
+                  <span class="block font-mono-code font-bold">Ice Blue</span>
+                  <span class="text-[10px] text-sky-300/70">#7DD3FC Cold</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Sobel Edge Detection (Wireframe Outline Mode) -->
+            <div class="rounded-xl border border-white/10 bg-white/[0.03] p-3">
+              <div class="flex items-center justify-between">
+                <label for="edgeToggle" class="flex cursor-pointer items-center gap-2 text-xs font-semibold text-zinc-200">
+                  <input id="edgeToggle" type="checkbox" class="h-4 w-4 rounded border-white/20 bg-zinc-900 accent-emerald-400" />
+                  <span>Edge Detection (Wireframe)</span>
+                </label>
+                <span class="rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono-code text-[10px] text-emerald-400">SOBEL 3×3</span>
+              </div>
+
+              <div id="edgeThresholdContainer" class="mt-3 hidden">
+                <div class="mb-1 flex items-center justify-between text-xs">
+                  <label for="edgeThresholdSlider" class="text-zinc-400">Edge Threshold</label>
+                  <span id="edgeThresholdValue" class="font-mono-code text-emerald-400">65</span>
+                </div>
+                <input id="edgeThresholdSlider" type="range" min="20" max="160" step="1" value="65" class="w-full" />
               </div>
             </div>
 
@@ -323,7 +392,7 @@
           <h3 class="mb-2 font-mono-code text-xs font-bold uppercase tracking-wider text-sky-400">
             // Export Video + Audio
           </h3>
-          <p class="mb-4 text-xs leading-relaxed text-zinc-400">
+          <p id="exportDescription" class="mb-4 text-xs leading-relaxed text-zinc-400">
             Rewinds to <span class="font-mono-code text-zinc-200">00:00</span>, plays at 1x speed, and muxes the live ASCII canvas with the original audio track into a downloadable <span class="font-mono-code text-zinc-200">.webm</span> file.
           </p>
 
@@ -349,6 +418,15 @@
             <button id="cancelExportBtn" type="button" class="hidden w-full rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-2 text-xs font-semibold text-red-300 transition hover:bg-red-500/20">
               Cancel Render
             </button>
+
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <button id="shotBtn" type="button" class="rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-zinc-200 transition hover:bg-white/10">
+                📸 Save PNG
+              </button>
+              <button id="copyTextBtn" type="button" class="rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-zinc-200 transition hover:bg-white/10">
+                📋 Copy Text
+              </button>
+            </div>
           </div>
         </div>
 
@@ -374,6 +452,9 @@
     // --- DOM Elements ---
     const videoFileInput = document.getElementById('videoFileInput');
     const browseBtn = document.getElementById('browseBtn');
+    const emptyWebcamBtn = document.getElementById('emptyWebcamBtn');
+    const webcamHeaderBtn = document.getElementById('webcamHeaderBtn');
+    const webcamHeaderBtnText = document.getElementById('webcamHeaderBtnText');
     const dropZone = document.getElementById('dropZone');
     const emptyState = document.getElementById('emptyState');
     const canvasWrapper = document.getElementById('canvasWrapper');
@@ -385,6 +466,7 @@
 
     // Playback UI
     const playbackBar = document.getElementById('playbackBar');
+    const timelineRow = document.getElementById('timelineRow');
     const playPauseBtn = document.getElementById('playPauseBtn');
     const playPauseIcon = document.getElementById('playPauseIcon');
     const playPauseText = document.getElementById('playPauseText');
@@ -392,15 +474,22 @@
     const muteIcon = document.getElementById('muteIcon');
     const muteText = document.getElementById('muteText');
     const loopBtn = document.getElementById('loopBtn');
+    const speedSelect = document.getElementById('speedSelect');
+    const stopWebcamBtn = document.getElementById('stopWebcamBtn');
     const seekSlider = document.getElementById('seekSlider');
     const currentTimeLabel = document.getElementById('currentTimeLabel');
     const durationLabel = document.getElementById('durationLabel');
     const fileNameLabel = document.getElementById('fileNameLabel');
     const statsBadge = document.getElementById('statsBadge');
     const crtOverlay = document.getElementById('crtOverlay');
+    const liveCamBadge = document.getElementById('liveCamBadge');
 
     // Controls UI
     const colorModeBtns = document.querySelectorAll('.color-mode-btn');
+    const edgeToggle = document.getElementById('edgeToggle');
+    const edgeThresholdContainer = document.getElementById('edgeThresholdContainer');
+    const edgeThresholdSlider = document.getElementById('edgeThresholdSlider');
+    const edgeThresholdValue = document.getElementById('edgeThresholdValue');
     const charsetSelect = document.getElementById('charsetSelect');
     const densitySlider = document.getElementById('densitySlider');
     const densityValue = document.getElementById('densityValue');
@@ -413,6 +502,7 @@
     const resetControlsBtn = document.getElementById('resetControlsBtn');
 
     // Export UI
+    const exportDescription = document.getElementById('exportDescription');
     const exportBtn = document.getElementById('exportBtn');
     const exportBtnText = document.getElementById('exportBtnText');
     const cancelExportBtn = document.getElementById('cancelExportBtn');
@@ -421,6 +511,7 @@
     const exportStatusText = document.getElementById('exportStatusText');
     const exportPercentText = document.getElementById('exportPercentText');
     const recordingBadge = document.getElementById('recordingBadge');
+    const recordingBadgeText = document.getElementById('recordingBadgeText');
 
     // Toast UI
     const toastBanner = document.getElementById('toastBanner');
@@ -438,16 +529,22 @@
     };
 
     const THEMES = {
-      matrix: { bg: '#050505', fg: '#00ff41', isColor: false },
-      fullcolor: { bg: '#050505', fg: '#ffffff', isColor: true },
-      mono: { bg: '#050505', fg: '#f4f4f5', isColor: false },
-      amber: { bg: '#080502', fg: '#ffb000', isColor: false }
+      matrix:    { bg: '#050505', fg: '#00ff41', isColor: false, glow: 'rgba(0,255,65,.55)' },
+      fullcolor: { bg: '#050505', fg: '#ffffff', isColor: true,  glow: 'rgba(255,255,255,.25)' },
+      mono:      { bg: '#050505', fg: '#f4f4f5', isColor: false, glow: 'rgba(255,255,255,.3)' },
+      amber:     { bg: '#080502', fg: '#ffb000', isColor: false, glow: 'rgba(255,176,0,.55)' },
+      cyber:     { bg: '#07040f', fg: '#ff2bd6', isColor: false, glow: 'rgba(255,43,214,.55)' },
+      ice:       { bg: '#030a10', fg: '#7dd3fc', isColor: false, glow: 'rgba(125,211,252,.5)' }
     };
 
     const state = {
       hasVideo: false,
+      isWebcam: false,
+      webcamStream: null,
       fileName: 'ascii_video',
       colorMode: 'matrix',
+      edgeDetection: false,
+      edgeThreshold: 65,
       charsetKey: 'standard',
       cols: 110,
       contrast: 1.15,
@@ -456,6 +553,7 @@
       isLooping: true,
       isMuted: false,
       isExporting: false,
+      liveRecordStartTime: 0,
       animationFrameId: null,
       lastFrameTime: 0,
       fps: 0,
@@ -526,6 +624,124 @@
       }
     }
 
+    /**
+     * Cleanly stops all active webcam MediaStream tracks and resets webcam UI state.
+     */
+    function stopWebcamTracks() {
+      if (state.webcamStream) {
+        state.webcamStream.getTracks().forEach((track) => track.stop());
+        state.webcamStream = null;
+      }
+      sourceVideo.srcObject = null;
+      state.isWebcam = false;
+      liveCamBadge.classList.add('hidden');
+      liveCamBadge.classList.remove('flex');
+      stopWebcamBtn.classList.add('hidden');
+      stopWebcamBtn.classList.remove('flex');
+      webcamHeaderBtnText.textContent = 'Live Webcam';
+    }
+
+    /**
+     * Configures UI controls for either Video File mode or Live Webcam mode.
+     */
+    function syncSourceModeUI() {
+      if (state.isWebcam) {
+        timelineRow.classList.add('hidden');
+        loopBtn.classList.add('hidden');
+        speedSelect.classList.add('hidden');
+        muteBtn.classList.add('hidden');
+        stopWebcamBtn.classList.remove('hidden');
+        stopWebcamBtn.classList.add('flex');
+        liveCamBadge.classList.remove('hidden');
+        liveCamBadge.classList.add('flex');
+        webcamHeaderBtnText.textContent = 'Restart Cam';
+
+        exportBtnText.textContent = 'Record Live Clip';
+        exportDescription.innerHTML = 'Captures live ASCII webcam frames + microphone audio in real time until you click <span class="font-mono-code text-zinc-200">Stop & Save Clip</span>.';
+      } else {
+        timelineRow.classList.remove('hidden');
+        loopBtn.classList.remove('hidden');
+        speedSelect.classList.remove('hidden');
+        muteBtn.classList.remove('hidden');
+        stopWebcamBtn.classList.add('hidden');
+        stopWebcamBtn.classList.remove('flex');
+        liveCamBadge.classList.add('hidden');
+        liveCamBadge.classList.remove('flex');
+        webcamHeaderBtnText.textContent = 'Live Webcam';
+
+        exportBtnText.textContent = 'Render & Download Video';
+        exportDescription.innerHTML = 'Rewinds to <span class="font-mono-code text-zinc-200">00:00</span>, plays at 1x speed, and muxes the live ASCII canvas with the original audio track into a downloadable <span class="font-mono-code text-zinc-200">.webm</span> file.';
+      }
+    }
+
+    /**
+     * Starts Live Webcam + Microphone input stream and feeds it into the ASCII renderer.
+     */
+    async function startWebcam() {
+      if (state.isExporting) {
+        cancelExport();
+      }
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('Webcam Unsupported', 'Your browser does not support webcam access.', 'error');
+        return;
+      }
+
+      stopWebcamTracks();
+
+      let stream = null;
+      let hasMic = false;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        hasMic = stream.getAudioTracks().length > 0;
+      } catch (err) {
+        try {
+          // Fallback to video-only if microphone permission was denied or unavailable
+          stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+          hasMic = false;
+        } catch (camErr) {
+          showToast('Camera Access Denied', 'Please allow webcam permissions in your browser.', 'error');
+          return;
+        }
+      }
+
+      state.webcamStream = stream;
+      state.isWebcam = true;
+      state.fileName = 'webcam_ascii';
+      fileNameLabel.textContent = hasMic ? 'Live Webcam + Mic' : 'Live Webcam (No Mic)';
+
+      // Mute <video> element directly in webcam mode to prevent speaker-to-mic audio feedback
+      sourceVideo.removeAttribute('src');
+      sourceVideo.srcObject = stream;
+      sourceVideo.muted = true;
+
+      sourceVideo.onloadedmetadata = () => {
+        state.hasVideo = true;
+        emptyState.classList.add('hidden');
+        canvasWrapper.classList.remove('hidden');
+        canvasWrapper.classList.add('flex');
+        playbackBar.classList.remove('opacity-50', 'pointer-events-none');
+        exportBtn.disabled = false;
+
+        syncSourceModeUI();
+        updateCanvasDimensions();
+        applyGlow();
+
+        sourceVideo.play().then(() => {
+          updatePlayPauseUI(true);
+          startRenderLoop();
+        }).catch(() => {
+          updatePlayPauseUI(false);
+        });
+
+        showToast(
+          'Webcam Active',
+          hasMic ? 'Live camera + microphone ready.' : 'Live camera active (mic unavailable).',
+          'success'
+        );
+      };
+    }
+
     // --- Video Loading ---
     function handleVideoFile(file) {
       if (!file || !file.type.startsWith('video/')) {
@@ -537,12 +753,16 @@
         cancelExport();
       }
 
+      stopWebcamTracks();
+      syncSourceModeUI();
+
       const objectURL = URL.createObjectURL(file);
       state.fileName = file.name.replace(/\.[^/.]+$/, '');
       fileNameLabel.textContent = file.name;
 
       sourceVideo.src = objectURL;
       sourceVideo.loop = state.isLooping;
+      sourceVideo.playbackRate = parseFloat(speedSelect.value) || 1;
       // Keep sourceVideo.muted = false so Web Audio API receives the audio signal;
       // previewGainNode handles muting the user's speakers without killing the audio stream!
       sourceVideo.muted = false;
@@ -561,6 +781,7 @@
         currentTimeLabel.textContent = '00:00';
 
         updateCanvasDimensions();
+        applyGlow();
         ensureAudioGraph();
 
         sourceVideo.play().then(() => {
@@ -580,8 +801,24 @@
       };
     }
 
-    // File Input & Drag-and-Drop Events
+    // File Input, Webcam & Drag-and-Drop Events
     browseBtn.addEventListener('click', () => videoFileInput.click());
+    webcamHeaderBtn.addEventListener('click', startWebcam);
+    emptyWebcamBtn.addEventListener('click', startWebcam);
+    stopWebcamBtn.addEventListener('click', () => {
+      if (state.isExporting) cancelExport();
+      stopWebcamTracks();
+      state.hasVideo = false;
+      canvasWrapper.classList.add('hidden');
+      canvasWrapper.classList.remove('flex');
+      emptyState.classList.remove('hidden');
+      playbackBar.classList.add('opacity-50', 'pointer-events-none');
+      exportBtn.disabled = true;
+      fileNameLabel.textContent = 'No source loaded';
+      syncSourceModeUI();
+      showToast('Webcam Stopped', 'Camera stream released.');
+    });
+
     videoFileInput.addEventListener('change', (e) => {
       if (e.target.files && e.target.files[0]) {
         handleVideoFile(e.target.files[0]);
@@ -610,6 +847,8 @@
     let gridRows = 60;
     let cellWidth = 8;
     let cellHeight = 14;
+    let lumBuffer = new Float32Array(gridCols * gridRows);
+    let rgbBuffer = new Uint8ClampedArray(gridCols * gridRows * 3);
 
     function updateCanvasDimensions() {
       if (!state.hasVideo || !sourceVideo.videoWidth) return;
@@ -623,6 +862,8 @@
 
       sampleCanvas.width = gridCols;
       sampleCanvas.height = gridRows;
+      lumBuffer = new Float32Array(gridCols * gridRows);
+      rgbBuffer = new Uint8ClampedArray(gridCols * gridRows * 3);
 
       // Target crisp HD output resolution (~1280px wide max for sharp export & smooth 30-60fps)
       const targetOutputWidth = Math.min(1280, Math.max(840, gridCols * 9));
@@ -633,13 +874,56 @@
       asciiCanvas.height = Math.round(gridRows * cellHeight);
     }
 
+    /**
+     * Maps a gradient angle in radians [-PI, PI] to a directional ASCII wireframe character.
+     */
+    function getEdgeCharFromAngle(angleRad) {
+      let deg = (angleRad * 180) / Math.PI;
+      if (deg < 0) deg += 180;
+      // Edge direction is perpendicular to gradient vector (Gx, Gy)
+      if ((deg >= 0 && deg < 22.5) || (deg >= 157.5 && deg <= 180)) return '|';
+      if (deg >= 22.5 && deg < 67.5) return '/';
+      if (deg >= 67.5 && deg < 112.5) return '-';
+      return '\\';
+    }
+
+    /**
+     * Samples the current video frame into lumBuffer and rgbBuffer with brightness/contrast applied.
+     */
+    function sampleFrameBuffers() {
+      sampleCtx.drawImage(sourceVideo, 0, 0, gridCols, gridRows);
+      const pixels = sampleCtx.getImageData(0, 0, gridCols, gridRows).data;
+      const contrastFactor = state.contrast;
+      const brightnessOffset = state.brightness;
+      const invert = state.invert;
+      const total = gridCols * gridRows;
+
+      for (let idx = 0; idx < total; idx++) {
+        const i = idx * 4;
+        const cIdx = idx * 3;
+        let r = (pixels[i] - 128) * contrastFactor + 128 + brightnessOffset;
+        let g = (pixels[i + 1] - 128) * contrastFactor + 128 + brightnessOffset;
+        let b = (pixels[i + 2] - 128) * contrastFactor + 128 + brightnessOffset;
+
+        r = r < 0 ? 0 : r > 255 ? 255 : r;
+        g = g < 0 ? 0 : g > 255 ? 255 : g;
+        b = b < 0 ? 0 : b > 255 ? 255 : b;
+
+        rgbBuffer[cIdx] = r;
+        rgbBuffer[cIdx + 1] = g;
+        rgbBuffer[cIdx + 2] = b;
+
+        let lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        if (invert) lum = 255 - lum;
+        lumBuffer[idx] = lum;
+      }
+    }
+
     function renderAsciiFrame() {
       if (!state.hasVideo || sourceVideo.readyState < 2) return;
 
-      // 1. Draw current video frame onto tiny sample canvas
-      sampleCtx.drawImage(sourceVideo, 0, 0, gridCols, gridRows);
-      const imageData = sampleCtx.getImageData(0, 0, gridCols, gridRows);
-      const pixels = imageData.data;
+      // 1. Sample current video frame into luminance & RGB buffers
+      sampleFrameBuffers();
 
       // 2. Prepare output ASCII canvas
       const theme = THEMES[state.colorMode];
@@ -654,35 +938,60 @@
         asciiCtx.fillStyle = theme.fg;
       }
 
+      if (state.edgeDetection) {
+        // 3A. 3x3 Sobel Edge Detection Wireframe Mode
+        const threshold = state.edgeThreshold;
+        const cornerThreshold = threshold * 1.45;
+
+        for (let y = 1; y < gridRows - 1; y++) {
+          const drawY = y * cellHeight;
+          const rowAbove = (y - 1) * gridCols;
+          const rowCurr = y * gridCols;
+          const rowBelow = (y + 1) * gridCols;
+
+          for (let x = 1; x < gridCols - 1; x++) {
+            const tl = lumBuffer[rowAbove + x - 1];
+            const tc = lumBuffer[rowAbove + x];
+            const tr = lumBuffer[rowAbove + x + 1];
+            const ml = lumBuffer[rowCurr + x - 1];
+            const mr = lumBuffer[rowCurr + x + 1];
+            const bl = lumBuffer[rowBelow + x - 1];
+            const bc = lumBuffer[rowBelow + x];
+            const br = lumBuffer[rowBelow + x + 1];
+
+            const gx = -tl + tr - 2 * ml + 2 * mr - bl + br;
+            const gy = -tl - 2 * tc - tr + bl + 2 * bc + br;
+            const mag = Math.hypot(gx, gy) * 0.25;
+
+            if (mag < threshold) continue;
+
+            // High-curvature intersections get '+', directional edges get '|', '-', '/', '\'
+            const ch = (Math.abs(gx) > cornerThreshold && Math.abs(gy) > cornerThreshold)
+              ? '+'
+              : getEdgeCharFromAngle(Math.atan2(gy, gx));
+
+            if (theme.isColor) {
+              const cIdx = (rowCurr + x) * 3;
+              asciiCtx.fillStyle = `rgb(${rgbBuffer[cIdx]},${rgbBuffer[cIdx + 1]},${rgbBuffer[cIdx + 2]})`;
+            }
+
+            asciiCtx.fillText(ch, x * cellWidth, drawY);
+          }
+        }
+        return;
+      }
+
+      // 3B. Standard Luminance-to-Glyph Mapping
       const charset = CHARSETS[state.charsetKey];
       const charLen = charset.length;
-      const contrastFactor = state.contrast;
-      const brightnessOffset = state.brightness;
-      const invert = state.invert;
 
-      // 3. Map every sampled pixel to an ASCII character
       for (let y = 0; y < gridRows; y++) {
         const drawY = y * cellHeight;
-        const rowOffset = y * gridCols * 4;
+        const rowOffset = y * gridCols;
 
         for (let x = 0; x < gridCols; x++) {
-          const i = rowOffset + x * 4;
-          let r = pixels[i];
-          let g = pixels[i + 1];
-          let b = pixels[i + 2];
-
-          // Apply brightness & contrast adjustments
-          r = (r - 128) * contrastFactor + 128 + brightnessOffset;
-          g = (g - 128) * contrastFactor + 128 + brightnessOffset;
-          b = (b - 128) * contrastFactor + 128 + brightnessOffset;
-
-          r = r < 0 ? 0 : r > 255 ? 255 : r;
-          g = g < 0 ? 0 : g > 255 ? 255 : g;
-          b = b < 0 ? 0 : b > 255 ? 255 : b;
-
-          // Perceived luminance (Rec. 709)
-          let lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-          if (invert) lum = 255 - lum;
+          const idx = rowOffset + x;
+          const lum = lumBuffer[idx];
 
           // Map luminance [0..255] to character index (brighter = denser character at start of ramp)
           const charIndex = Math.min(
@@ -695,7 +1004,8 @@
           if (ch === ' ') continue;
 
           if (theme.isColor) {
-            asciiCtx.fillStyle = `rgb(${r | 0},${g | 0},${b | 0})`;
+            const cIdx = idx * 3;
+            asciiCtx.fillStyle = `rgb(${rgbBuffer[cIdx]},${rgbBuffer[cIdx + 1]},${rgbBuffer[cIdx + 2]})`;
           }
 
           asciiCtx.fillText(ch, x * cellWidth, drawY);
@@ -734,9 +1044,18 @@
 
     function updateTimelineUI() {
       if (!state.hasVideo) return;
+      statsBadge.textContent = `${gridCols}×${gridRows} chars • ${state.fps} FPS`;
+
+      if (state.isWebcam) {
+        if (state.isExporting) {
+          const elapsedSec = (performance.now() - state.liveRecordStartTime) / 1000;
+          exportPercentText.textContent = formatTime(elapsedSec);
+        }
+        return;
+      }
+
       seekSlider.value = sourceVideo.currentTime;
       currentTimeLabel.textContent = formatTime(sourceVideo.currentTime);
-      statsBadge.textContent = `${gridCols}×${gridRows} chars • ${state.fps} FPS`;
 
       if (state.isExporting && sourceVideo.duration > 0) {
         const pct = Math.min(100, Math.round((sourceVideo.currentTime / sourceVideo.duration) * 100));
@@ -747,7 +1066,7 @@
 
     playPauseBtn.addEventListener('click', () => {
       if (!state.hasVideo || state.isExporting) return;
-      ensureAudioGraph();
+      if (!state.isWebcam) ensureAudioGraph();
       if (sourceVideo.paused) {
         sourceVideo.play();
         updatePlayPauseUI(true);
@@ -758,7 +1077,7 @@
     });
 
     seekSlider.addEventListener('input', () => {
-      if (!state.hasVideo || state.isExporting) return;
+      if (!state.hasVideo || state.isExporting || state.isWebcam) return;
       sourceVideo.currentTime = parseFloat(seekSlider.value);
       currentTimeLabel.textContent = formatTime(sourceVideo.currentTime);
       renderAsciiFrame();
@@ -774,13 +1093,19 @@
     });
 
     loopBtn.addEventListener('click', () => {
-      if (state.isExporting) return;
+      if (state.isExporting || state.isWebcam) return;
       state.isLooping = !state.isLooping;
       sourceVideo.loop = state.isLooping;
       loopBtn.className = state.isLooping
         ? 'flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 text-xs font-medium text-emerald-300 transition hover:bg-emerald-500/25'
         : 'flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs font-medium text-zinc-400 transition hover:bg-white/10';
       loopBtn.innerHTML = `<span>🔁</span><span class="hidden sm:inline">Loop: ${state.isLooping ? 'On' : 'Off'}</span>`;
+    });
+
+    speedSelect.addEventListener('change', () => {
+      if (!state.isExporting && !state.isWebcam) {
+        sourceVideo.playbackRate = parseFloat(speedSelect.value);
+      }
     });
 
     sourceVideo.addEventListener('ended', () => {
@@ -791,6 +1116,10 @@
       }
     });
 
+    function applyGlow() {
+      asciiCanvas.style.filter = `drop-shadow(0 0 6px ${THEMES[state.colorMode].glow})`;
+    }
+
     // --- Shader & Style Controls ---
     colorModeBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -799,8 +1128,21 @@
           b.className = 'color-mode-btn rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-left text-xs font-medium text-zinc-300 transition hover:border-white/25';
         });
         btn.className = 'color-mode-btn rounded-xl border border-emerald-400 bg-emerald-500/15 px-3 py-2 text-left text-xs font-medium text-emerald-300 transition';
+        applyGlow();
         renderAsciiFrame();
       });
+    });
+
+    edgeToggle.addEventListener('change', (e) => {
+      state.edgeDetection = e.target.checked;
+      edgeThresholdContainer.classList.toggle('hidden', !state.edgeDetection);
+      renderAsciiFrame();
+    });
+
+    edgeThresholdSlider.addEventListener('input', (e) => {
+      state.edgeThreshold = parseInt(e.target.value, 10);
+      edgeThresholdValue.textContent = `${state.edgeThreshold}`;
+      renderAsciiFrame();
     });
 
     charsetSelect.addEventListener('change', (e) => {
@@ -833,17 +1175,23 @@
     });
 
     scanlineToggle.addEventListener('change', (e) => {
-      crtOverlay.style.opacity = e.target.checked ? '0.4' : '0';
+      crtOverlay.style.display = e.target.checked ? 'block' : 'none';
     });
 
     resetControlsBtn.addEventListener('click', () => {
       state.colorMode = 'matrix';
+      state.edgeDetection = false;
+      state.edgeThreshold = 65;
       state.charsetKey = 'standard';
       state.cols = 110;
       state.contrast = 1.15;
       state.brightness = 0;
       state.invert = false;
 
+      edgeToggle.checked = false;
+      edgeThresholdContainer.classList.add('hidden');
+      edgeThresholdSlider.value = 65;
+      edgeThresholdValue.textContent = '65';
       charsetSelect.value = 'standard';
       densitySlider.value = 110;
       densityValue.textContent = '110 cols';
@@ -853,7 +1201,7 @@
       brightnessValue.textContent = '0';
       invertToggle.checked = false;
       scanlineToggle.checked = true;
-      crtOverlay.style.opacity = '0.4';
+      crtOverlay.style.display = 'block';
 
       colorModeBtns.forEach((b) => {
         if (b.dataset.mode === 'matrix') {
@@ -863,12 +1211,13 @@
         }
       });
 
+      applyGlow();
       updateCanvasDimensions();
       renderAsciiFrame();
       showToast('Settings Reset', 'Restored default Matrix Green ASCII matrix.');
     });
 
-    // --- Export / Render with Audio (MediaRecorder + Canvas Stream + Web Audio) ---
+    // --- Export / Render with Audio (Video File Mode & Live Webcam Mode) ---
     function getSupportedMimeType() {
       const types = [
         'video/webm;codecs=vp9,opus',
@@ -885,35 +1234,33 @@
     }
 
     function startExport() {
-      if (!state.hasVideo || state.isExporting) return;
+      if (!state.hasVideo) return;
 
-      ensureAudioGraph();
+      // In Live Webcam mode, clicking the primary button while recording stops & saves the clip
+      if (state.isWebcam && state.isExporting) {
+        finishExport();
+        return;
+      }
+
+      if (state.isExporting) return;
+
+      if (!state.isWebcam) {
+        ensureAudioGraph();
+      }
+
       state.isExporting = true;
       state.recordedChunks = [];
-
-      // UI Lock & Recording Indicators
-      exportBtn.disabled = true;
-      exportBtnText.textContent = 'Recording in Progress...';
-      cancelExportBtn.classList.remove('hidden');
-      exportProgressContainer.classList.remove('hidden');
-      exportProgressBar.style.width = '0%';
-      exportPercentText.textContent = '0%';
-      exportStatusText.textContent = 'Recording ASCII + Audio...';
-      recordingBadge.classList.remove('hidden');
-      recordingBadge.classList.add('flex');
-      seekSlider.disabled = true;
-
-      // Pause, disable loop so 'ended' fires cleanly at end of clip, and seek to 0:00
-      sourceVideo.pause();
-      sourceVideo.loop = false;
-      sourceVideo.currentTime = 0;
 
       // Capture 30fps video stream from ASCII canvas
       const canvasStream = asciiCanvas.captureStream(30);
       const combinedTracks = [...canvasStream.getVideoTracks()];
 
-      // Attach audio track from Web Audio API MediaStreamDestination
-      if (streamDestNode && streamDestNode.stream) {
+      if (state.isWebcam && state.webcamStream) {
+        const micTracks = state.webcamStream.getAudioTracks();
+        if (micTracks.length > 0) {
+          combinedTracks.push(micTracks[0]);
+        }
+      } else if (streamDestNode && streamDestNode.stream) {
         const audioTracks = streamDestNode.stream.getAudioTracks();
         if (audioTracks.length > 0) {
           combinedTracks.push(audioTracks[0]);
@@ -959,7 +1306,49 @@
         resetExportUI();
       };
 
-      // Start playback & recording together once seek to 0 settles
+      // UI Lock & Recording Indicators
+      cancelExportBtn.classList.remove('hidden');
+      exportProgressContainer.classList.remove('hidden');
+      recordingBadge.classList.remove('hidden');
+      recordingBadge.classList.add('flex');
+      densitySlider.disabled = true;
+
+      if (state.isWebcam) {
+        // Live Webcam Recording: start immediately and record until user clicks "Stop & Save Clip"
+        state.liveRecordStartTime = performance.now();
+        exportBtn.disabled = false;
+        exportBtnText.textContent = '⏹ Stop & Save Clip';
+        exportBtn.className = 'flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-rose-500 to-red-500 px-4 py-3 text-xs font-bold text-white shadow-[0_0_25px_rgba(244,63,94,0.35)] transition hover:brightness-110';
+        exportProgressBar.style.width = '100%';
+        exportStatusText.textContent = 'Recording Live Webcam...';
+        exportPercentText.textContent = '00:00';
+        recordingBadgeText.textContent = state.webcamStream?.getAudioTracks().length ? 'LIVE REC + MIC' : 'LIVE REC';
+
+        if (sourceVideo.paused) {
+          sourceVideo.play();
+          updatePlayPauseUI(true);
+        }
+        renderAsciiFrame();
+        state.mediaRecorder.start(250);
+        startRenderLoop();
+        return;
+      }
+
+      // Video File Export: rewind to 00:00 and play through at 1x speed
+      exportBtn.disabled = true;
+      exportBtnText.textContent = 'Recording in Progress...';
+      exportProgressBar.style.width = '0%';
+      exportPercentText.textContent = '0%';
+      exportStatusText.textContent = 'Recording ASCII + Audio...';
+      recordingBadgeText.textContent = 'REC + AUDIO';
+      seekSlider.disabled = true;
+      speedSelect.disabled = true;
+
+      sourceVideo.pause();
+      sourceVideo.loop = false;
+      sourceVideo.currentTime = 0;
+      sourceVideo.playbackRate = 1;
+
       sourceVideo.onseeked = () => {
         sourceVideo.onseeked = null;
         renderAsciiFrame();
@@ -973,7 +1362,7 @@
     function finishExport() {
       if (!state.isExporting) return;
       exportProgressBar.style.width = '100%';
-      exportPercentText.textContent = '100%';
+      if (!state.isWebcam) exportPercentText.textContent = '100%';
       exportStatusText.textContent = 'Finalizing video file...';
 
       if (state.mediaRecorder && state.mediaRecorder.state !== 'inactive') {
@@ -990,21 +1379,31 @@
       if (state.mediaRecorder && state.mediaRecorder.state !== 'inactive') {
         state.mediaRecorder.stop();
       }
-      sourceVideo.pause();
-      updatePlayPauseUI(false);
+      if (!state.isWebcam) {
+        sourceVideo.pause();
+        updatePlayPauseUI(false);
+      }
       resetExportUI();
-      showToast('Render Cancelled', 'Export aborted by user.');
+      showToast('Render Cancelled', 'Recording aborted by user.');
     }
 
     function resetExportUI() {
       state.isExporting = false;
-      sourceVideo.loop = state.isLooping;
       exportBtn.disabled = !state.hasVideo;
-      exportBtnText.textContent = 'Render & Download Video';
+      exportBtn.className = 'flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-400 px-4 py-3 text-xs font-bold text-zinc-950 shadow-[0_0_25px_rgba(0,255,65,0.25)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40';
+      exportBtnText.textContent = state.isWebcam ? 'Record Live Clip' : 'Render & Download Video';
       cancelExportBtn.classList.add('hidden');
       recordingBadge.classList.add('hidden');
       recordingBadge.classList.remove('flex');
-      seekSlider.disabled = false;
+      densitySlider.disabled = false;
+
+      if (!state.isWebcam) {
+        sourceVideo.loop = state.isLooping;
+        sourceVideo.playbackRate = parseFloat(speedSelect.value) || 1;
+        seekSlider.disabled = false;
+        speedSelect.disabled = false;
+      }
+
       setTimeout(() => {
         if (!state.isExporting) {
           exportProgressContainer.classList.add('hidden');
@@ -1014,6 +1413,126 @@
 
     exportBtn.addEventListener('click', startExport);
     cancelExportBtn.addEventListener('click', cancelExport);
+
+    // --- Screenshot (PNG) & Copy ASCII Frame as Text ---
+    document.getElementById('shotBtn').addEventListener('click', () => {
+      if (!state.hasVideo) return;
+      const a = document.createElement('a');
+      a.href = asciiCanvas.toDataURL('image/png');
+      a.download = `${state.fileName}_frame.png`;
+      a.click();
+      showToast('Saved', 'Current frame saved as PNG.', 'success');
+    });
+
+    document.getElementById('copyTextBtn').addEventListener('click', async () => {
+      if (!state.hasVideo) return;
+      sampleFrameBuffers();
+      let out = '';
+
+      if (state.edgeDetection) {
+        const threshold = state.edgeThreshold;
+        const cornerThreshold = threshold * 1.45;
+        for (let y = 0; y < gridRows; y++) {
+          if (y === 0 || y === gridRows - 1) {
+            out += ' '.repeat(gridCols) + '\n';
+            continue;
+          }
+          const rowAbove = (y - 1) * gridCols;
+          const rowCurr = y * gridCols;
+          const rowBelow = (y + 1) * gridCols;
+          for (let x = 0; x < gridCols; x++) {
+            if (x === 0 || x === gridCols - 1) {
+              out += ' ';
+              continue;
+            }
+            const tl = lumBuffer[rowAbove + x - 1];
+            const tc = lumBuffer[rowAbove + x];
+            const tr = lumBuffer[rowAbove + x + 1];
+            const ml = lumBuffer[rowCurr + x - 1];
+            const mr = lumBuffer[rowCurr + x + 1];
+            const bl = lumBuffer[rowBelow + x - 1];
+            const bc = lumBuffer[rowBelow + x];
+            const br = lumBuffer[rowBelow + x + 1];
+
+            const gx = -tl + tr - 2 * ml + 2 * mr - bl + br;
+            const gy = -tl - 2 * tc - tr + bl + 2 * bc + br;
+            const mag = Math.hypot(gx, gy) * 0.25;
+
+            if (mag < threshold) {
+              out += ' ';
+            } else if (Math.abs(gx) > cornerThreshold && Math.abs(gy) > cornerThreshold) {
+              out += '+';
+            } else {
+              out += getEdgeCharFromAngle(Math.atan2(gy, gx));
+            }
+          }
+          out += '\n';
+        }
+      } else {
+        const set = CHARSETS[state.charsetKey];
+        for (let y = 0; y < gridRows; y++) {
+          const rowOffset = y * gridCols;
+          for (let x = 0; x < gridCols; x++) {
+            const lum = lumBuffer[rowOffset + x];
+            out += set[Math.min(set.length - 1, Math.floor(((255 - lum) / 255) * (set.length - 1)))];
+          }
+          out += '\n';
+        }
+      }
+
+      try {
+        await navigator.clipboard.writeText(out);
+        showToast('Copied', 'ASCII frame copied to clipboard.', 'success');
+      } catch {
+        // Fallback for restricted iframe clipboards
+        const ta = document.createElement('textarea');
+        ta.value = out;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (ok) {
+          showToast('Copied', 'ASCII frame copied to clipboard.', 'success');
+        } else {
+          showToast('Copy failed', 'Clipboard access was blocked.', 'error');
+        }
+      }
+    });
+
+    // --- Keyboard Shortcuts ---
+    document.addEventListener('keydown', (e) => {
+      if (!state.hasVideo || state.isExporting) return;
+      if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName) && e.code === 'Space') return;
+      switch (e.code) {
+        case 'Space':
+          e.preventDefault();
+          playPauseBtn.click();
+          break;
+        case 'KeyM':
+          if (!state.isWebcam) muteBtn.click();
+          break;
+        case 'KeyL':
+          if (!state.isWebcam) loopBtn.click();
+          break;
+        case 'KeyF':
+          document.fullscreenElement ? document.exitFullscreen() : canvasWrapper.requestFullscreen();
+          break;
+        case 'ArrowRight':
+          if (!state.isWebcam) {
+            sourceVideo.currentTime = Math.min(sourceVideo.duration, sourceVideo.currentTime + 5);
+            renderAsciiFrame();
+          }
+          break;
+        case 'ArrowLeft':
+          if (!state.isWebcam) {
+            sourceVideo.currentTime = Math.max(0, sourceVideo.currentTime - 5);
+            renderAsciiFrame();
+          }
+          break;
+      }
+    });
   </script>
 </body>
 </html>
