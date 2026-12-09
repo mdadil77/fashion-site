@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEON.QR — Custom QR Code Designer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-void: #050608;
+      --panel-bg: rgba(14, 17, 23, 0.78);
+      --border-subtle: rgba(255, 255, 255, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-void);
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(0, 255, 102, 0.06), transparent 38%),
+        radial-gradient(circle at 85% 80%, rgba(236, 72, 153, 0.07), transparent 42%);
+      color: #e5e7eb;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .font-mono-code { font-family: 'JetBrains Mono', monospace; }
+
+    .glass-panel {
+      background: var(--panel-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.55);
+    }
+
+    /* Custom Range Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #00ff66;
+      border: 2px solid #050608;
+      margin-top: -5px;
+      box-shadow: 0 0 10px rgba(0, 255, 102, 0.65);
+    }
+    input[type="color"] {
+      -webkit-appearance: none;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+    input[type="color"]::-webkit-color-swatch {
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 8px;
+    }
+
+    .checker-bg {
+      background-image:
+        linear-gradient(45deg, rgba(255,255,255,0.04) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(255,255,255,0.04) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(255,255,255,0.04) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(255,255,255,0.04) 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-4 right-4 z-50 hidden max-w-sm rounded-xl border border-emerald-500/30 bg-zinc-950/95 px-4 py-3 text-sm text-zinc-100 shadow-2xl backdrop-blur-md">
+    <div class="flex items-center gap-2.5">
+      <span id="toastIcon" class="text-emerald-400">●</span>
+      <span id="toastText" class="text-xs font-medium text-zinc-200">Ready</span>
+    </div>
+  </div>
+
+  <!-- Top Navbar -->
+  <header class="sticky top-0 z-30 border-b border-white/10 bg-black/45 backdrop-blur-md">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <div class="flex items-center gap-3">
+        <a href="index.html" class="group flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2 text-xs font-semibold text-zinc-300 backdrop-blur-md transition-all duration-200 hover:border-emerald-400/50 hover:bg-emerald-500/10 hover:text-emerald-300 hover:shadow-[0_0_18px_rgba(0,255,65,0.2)] active:scale-95">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 transition-transform duration-200 group-hover:-translate-x-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+          <span class="font-mono-code tracking-tight">Lobby</span>
+        </a>
+
+        <div class="flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-400/40 bg-emerald-500/10 font-mono-code text-sm font-bold text-emerald-400 shadow-[0_0_15px_rgba(0,255,102,0.2)]">
+          QR
+        </div>
+        <div>
+          <h1 class="font-mono-code text-base font-bold tracking-tight text-white sm:text-lg">
+            NEON<span class="text-emerald-400">.QR</span>
+          </h1>
+          <p class="text-[11px] text-zinc-400">Custom Neon QR Code Designer</p>
+        </div>
+      </div>
+
+      <button id="resetBtn" type="button" class="rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 font-mono-code text-xs font-medium text-zinc-300 transition hover:border-white/30 hover:text-white">
+        Reset Style
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+
+      <!-- Left: Live Preview & Export -->
+      <section class="flex flex-col gap-4 lg:col-span-7">
+        <div class="glass-panel checker-bg relative flex min-h-[380px] sm:min-h-[480px] flex-col items-center justify-center rounded-2xl p-6">
+          <canvas id="qrCanvas" width="1024" height="1024" class="h-auto w-full max-w-[360px] rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.75)] transition-transform duration-200"></canvas>
+
+          <div class="mt-4 flex items-center gap-2 rounded-full border border-white/10 bg-black/70 px-3 py-1 font-mono-code text-[11px] text-zinc-400 backdrop-blur-md">
+            <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+            <span>Error Correction: High (30%) • 1024×1024 HD</span>
+          </div>
+        </div>
+
+        <!-- Export Actions -->
+        <div class="glass-panel flex flex-col gap-3 rounded-2xl p-4 sm:flex-row">
+          <button id="downloadPngBtn" type="button" class="flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-400 px-5 py-3 text-xs font-extrabold uppercase tracking-wide text-zinc-950 shadow-[0_0_25px_rgba(0,255,102,0.28)] transition hover:brightness-110 active:scale-[0.98]">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            Download HD PNG
+          </button>
+
+          <button id="copyImgBtn" type="button" class="flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-5 py-3 text-xs font-bold text-zinc-200 transition hover:border-emerald-400/40 hover:bg-white/10 active:scale-[0.98]">
+            📋 Copy Image
+          </button>
+        </div>
+      </section>
+
+      <!-- Right: Content & Style Controls -->
+      <aside class="flex flex-col gap-4 lg:col-span-5">
+
+        <!-- 1. Content Input Card -->
+        <div class="glass-panel rounded-2xl p-5">
+          <h3 class="mb-3 font-mono-code text-xs font-bold uppercase tracking-wider text-emerald-400">
+            // 01. QR Content
+          </h3>
+
+          <div class="mb-3 flex flex-wrap gap-1.5">
+            <button type="button" data-quick="https://funwithfrnds.vercel.app" class="quick-fill rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-medium text-zinc-300 transition hover:border-emerald-400/50 hover:text-emerald-300">
+              🎮 Swiplay Link
+            </button>
+            <button type="button" data-quick="https://instagram.com/" class="quick-fill rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-medium text-zinc-300 transition hover:border-pink-400/50 hover:text-pink-300">
+              📸 Instagram
+            </button>
+            <button type="button" data-quick="WIFI:T:WPA;S:MyWiFi;P:password123;;" class="quick-fill rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-medium text-zinc-300 transition hover:border-sky-400/50 hover:text-sky-300">
+              📶 Wi-Fi Template
+            </button>
+          </div>
+
+          <textarea id="qrTextInput" rows="2" placeholder="Paste any URL, room link, Wi-Fi string, or text..." class="w-full resize-none rounded-xl border border-white/15 bg-zinc-900/90 px-3.5 py-2.5 font-mono-code text-xs text-white outline-none transition focus:border-emerald-400">https://funwithfrnds.vercel.app</textarea>
+
+          <div class="mt-3">
+            <label for="captionInput" class="mb-1 block text-xs font-medium text-zinc-400">Bottom Frame Label (Optional)</label>
+            <input id="captionInput" type="text" maxlength="28" value="SCAN TO PLAY" placeholder="e.g. SCAN ME, JOIN ROOM..." class="w-full rounded-xl border border-white/15 bg-zinc-900/90 px-3 py-2 font-mono-code text-xs text-white uppercase outline-none focus:border-emerald-400" />
+          </div>
+        </div>
+
+        <!-- 2. Neon Presets & Colors -->
+        <div class="glass-panel rounded-2xl p-5">
+          <h3 class="mb-3 font-mono-code text-xs font-bold uppercase tracking-wider text-sky-400">
+            // 02. Neon Theme & Shapes
+          </h3>
+
+          <!-- Theme Presets -->
+          <div class="mb-4 grid grid-cols-3 gap-2" id="presetGrid">
+            <button type="button" data-preset="matrix" class="preset-btn rounded-xl border border-emerald-400 bg-emerald-500/15 px-2.5 py-2 text-left text-[11px] font-bold text-emerald-300">Matrix</button>
+            <button type="button" data-preset="cyber" class="preset-btn rounded-xl border border-white/10 bg-white/5 px-2.5 py-2 text-left text-[11px] font-bold text-pink-300 hover:border-white/25">Cyberpunk</button>
+            <button type="button" data-preset="ocean" class="preset-btn rounded-xl border border-white/10 bg-white/5 px-2.5 py-2 text-left text-[11px] font-bold text-sky-300 hover:border-white/25">Electric Ice</button>
+            <button type="button" data-preset="gold" class="preset-btn rounded-xl border border-white/10 bg-white/5 px-2.5 py-2 text-left text-[11px] font-bold text-amber-300 hover:border-white/25">Solar Gold</button>
+            <button type="button" data-preset="crimson" class="preset-btn rounded-xl border border-white/10 bg-white/5 px-2.5 py-2 text-left text-[11px] font-bold text-rose-300 hover:border-white/25">Crimson</button>
+            <button type="button" data-preset="light" class="preset-btn rounded-xl border border-white/10 bg-white/5 px-2.5 py-2 text-left text-[11px] font-bold text-zinc-200 hover:border-white/25">Clean Light</button>
+          </div>
+
+          <!-- Custom Gradient Pickers -->
+          <div class="mb-4 grid grid-cols-3 gap-2">
+            <div class="rounded-xl border border-white/10 bg-white/[0.03] p-2">
+              <label class="mb-1 block text-[10px] font-semibold text-zinc-400">Gradient 1</label>
+              <input id="color1Input" type="color" value="#00ff66" class="h-7 w-full" />
+            </div>
+            <div class="rounded-xl border border-white/10 bg-white/[0.03] p-2">
+              <label class="mb-1 block text-[10px] font-semibold text-zinc-400">Gradient 2</label>
+              <input id="color2Input" type="color" value="#00d4ff" class="h-7 w-full" />
+            </div>
+            <div class="rounded-xl border border-white/10 bg-white/[0.03] p-2">
+              <label class="mb-1 block text-[10px] font-semibold text-zinc-400">Background</label>
+              <input id="bgColorInput" type="color" value="#070a12" class="h-7 w-full" />
+            </div>
+          </div>
+
+          <!-- Dot & Eye Styles -->
+          <div class="mb-4 grid grid-cols-2 gap-3">
+            <div>
+              <label for="dotStyleSelect" class="mb-1 block text-xs font-medium text-zinc-300">Dot Shape</label>
+              <select id="dotStyleSelect" class="w-full rounded-xl border border-white/15 bg-zinc-900/90 px-3 py-2 font-mono-code text-xs text-zinc-100 outline-none focus:border-emerald-400">
+                <option value="rounded" selected>Rounded</option>
+                <option value="dots">Circles</option>
+                <option value="square">Sharp Square</option>
+                <option value="diamond">Diamonds</option>
+              </select>
+            </div>
+            <div>
+              <label for="eyeStyleSelect" class="mb-1 block text-xs font-medium text-zinc-300">Corner Eyes</label>
+              <select id="eyeStyleSelect" class="w-full rounded-xl border border-white/15 bg-zinc-900/90 px-3 py-2 font-mono-code text-xs text-zinc-100 outline-none focus:border-emerald-400">
+                <option value="rounded" selected>Rounded</option>
+                <option value="circle">Circle</option>
+                <option value="square">Square</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Neon Glow Slider -->
+          <div>
+            <div class="mb-1 flex items-center justify-between text-xs">
+              <label for="glowSlider" class="font-medium text-zinc-300">Neon Glow</label>
+              <span id="glowVal" class="font-mono-code text-emerald-400">12px</span>
+            </div>
+            <input id="glowSlider" type="range" min="0" max="28" step="1" value="12" class="w-full" />
+          </div>
+        </div>
+
+        <!-- 3. Center Badge (Emoji or Custom Logo) -->
+        <div class="glass-panel rounded-2xl p-5">
+          <h3 class="mb-3 font-mono-code text-xs font-bold uppercase tracking-wider text-pink-400">
+            // 03. Center Icon / Logo
+          </h3>
+
+          <div class="mb-3 flex flex-wrap gap-1.5" id="emojiBar">
+            <button type="button" data-emoji="" class="emoji-btn rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 text-xs font-semibold text-zinc-300">None</button>
+            <button type="button" data-emoji="⚡" class="emoji-btn rounded-lg border border-emerald-400 bg-emerald-500/15 px-2.5 py-1.5 text-sm">⚡</button>
+            <button type="button" data-emoji="🎮" class="emoji-btn rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-sm">🎮</button>
+            <button type="button" data-emoji="🔥" class="emoji-btn rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-sm">🔥</button>
+            <button type="button" data-emoji="👑" class="emoji-btn rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-sm">👑</button>
+            <button type="button" data-emoji="♟️" class="emoji-btn rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-sm">♟️</button>
+            <button type="button" data-emoji="🎲" class="emoji-btn rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-sm">🎲</button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <input id="customEmojiInput" type="text" maxlength="2" value="⚡" placeholder="Emoji" class="w-16 rounded-xl border border-white/15 bg-zinc-900/90 px-2.5 py-2 text-center text-sm outline-none focus:border-emerald-400" />
+            <label for="logoUploadInput" class="flex-1 cursor-pointer rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-center text-xs font-semibold text-zinc-200 transition hover:border-emerald-400/50 hover:bg-emerald-500/10">
+              + Upload Logo Image
+            </label>
+            <input id="logoUploadInput" type="file" accept="image/*" class="hidden" />
+            <button id="clearLogoBtn" type="button" class="hidden rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs font-bold text-rose-300">✕</button>
+          </div>
+        </div>
+
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const canvas = $('qrCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const PRESETS = {
+      matrix:  { c1: '#00ff66', c2: '#00d4ff', bg: '#070a12', glow: 12 },
+      cyber:   { c1: '#ff2bd6', c2: '#38bdf8', bg: '#090414', glow: 16 },
+      ocean:   { c1: '#38bdf8', c2: '#818cf8', bg: '#050b16', glow: 14 },
+      gold:    { c1: '#ffcc00', c2: '#ff6b00', bg: '#0d0904', glow: 12 },
+      crimson: { c1: '#ff0055', c2: '#ff7b00', bg: '#100408', glow: 14 },
+      light:   { c1: '#0f172a', c2: '#1e293b', bg: '#ffffff', glow: 0 }
+    };
+
+    const state = {
+      text: 'https://funwithfrnds.vercel.app',
+      caption: 'SCAN TO PLAY',
+      c1: '#00ff66',
+      c2: '#00d4ff',
+      bg: '#070a12',
+      dotStyle: 'rounded',
+      eyeStyle: 'rounded',
+      glow: 12,
+      emoji: '⚡',
+      logoImg: null
+    };
+
+    let toastTimer = null;
+    function showToast(msg, ok = true) {
+      $('toastText').textContent = msg;
+      $('toastIcon').className = ok ? 'text-emerald-400' : 'text-rose-400';
+      $('toast').classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => $('toast').classList.add('hidden'), 2800);
+    }
+
+    function drawRoundRect(c, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      c.beginPath();
+      c.moveTo(x + radius, y);
+      c.arcTo(x + w, y, x + w, y + h, radius);
+      c.arcTo(x + w, y + h, x, y + h, radius);
+      c.arcTo(x, y + h, x, y, radius);
+      c.arcTo(x, y, x + w, y, radius);
+      c.closePath();
+    }
+
+    function isFinderZone(r, c, count) {
+      return (r < 7 && c < 7) || (r < 7 && c >= count - 7) || (r >= count - 7 && c < 7);
+    }
+
+    function drawFinderEye(x, y, mod, style, grad) {
+      const size7 = mod * 7;
+      const size5 = mod * 5;
+      const size3 = mod * 3;
+
+      ctx.save();
+      ctx.fillStyle = grad;
+      if (state.glow > 0) {
+        ctx.shadowColor = state.c1;
+        ctx.shadowBlur = state.glow * 1.4;
+      }
+
+      if (style === 'circle') {
+        ctx.beginPath();
+        ctx.arc(x + size7 / 2, y + size7 / 2, size7 / 2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = state.bg;
+        ctx.beginPath();
+        ctx.arc(x + size7 / 2, y + size7 / 2, size5 / 2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(x + size7 / 2, y + size7 / 2, size3 / 2, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        const outerR = style === 'rounded' ? mod * 1.8 : 0;
+        const innerCutR = style === 'rounded' ? mod * 1.1 : 0;
+        const coreR = style === 'rounded' ? mod * 0.85 : 0;
+
+        drawRoundRect(ctx, x, y, size7, size7, outerR);
+        ctx.fill();
+
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = state.bg;
+        drawRoundRect(ctx, x + mod, y + mod, size5, size5, innerCutR);
+        ctx.fill();
+
+        ctx.fillStyle = grad;
+        drawRoundRect(ctx, x + mod * 2, y + mod * 2, size3, size3, coreR);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function renderQR() {
+      const text = (state.text || 'https://funwithfrnds.vercel.app').trim();
+      const hasCaption = state.caption.trim().length > 0;
+      const W = 1024;
+      const H = hasCaption ? 1140 : 1024;
+      canvas.width = W;
+      canvas.height = H;
+
+      // 1. Background
+      ctx.fillStyle = state.bg;
+      drawRoundRect(ctx, 0, 0, W, H, 56);
+      ctx.fill();
+
+      // Subtle Neon Border Frame
+      const grad = ctx.createLinearGradient(0, 0, W, W);
+      grad.addColorStop(0, state.c1);
+      grad.addColorStop(1, state.c2);
+
+      ctx.save();
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = 6;
+      ctx.globalAlpha = 0.45;
+      drawRoundRect(ctx, 18, 18, W - 36, H - 36, 44);
+      ctx.stroke();
+      ctx.restore();
+
+      // 2. Generate QR Matrix (Error Correction Level H = 30% recovery)
+      let qr;
+      try {
+        qr = qrcode(0, 'H');
+        qr.addData(text);
+        qr.make();
+      } catch (err) {
+        showToast('Text is too long for a QR code.', false);
+        return;
+      }
+
+      const count = qr.getModuleCount();
+      const pad = 96; // Quiet zone for reliable scanning
+      const qrSize = W - pad * 2;
+      const mod = qrSize / count;
+
+      // Center badge cutout bounds
+      const hasCenter = Boolean(state.logoImg || state.emoji);
+      const centerRadius = qrSize * 0.135;
+      const cx = W / 2;
+      const cy = pad + qrSize / 2;
+
+      // 3. Draw Data Modules
+      ctx.save();
+      ctx.fillStyle = grad;
+      if (state.glow > 0) {
+        ctx.shadowColor = state.c1;
+        ctx.shadowBlur = state.glow;
+      }
+
+      for (let r = 0; r < count; r++) {
+        for (let c = 0; c < count; c++) {
+          if (!qr.isDark(r, c) || isFinderZone(r, c, count)) continue;
+
+          const x = pad + c * mod;
+          const y = pad + r * mod;
+
+          // Keep center clear for logo/emoji
+          if (hasCenter) {
+            const dx = (x + mod / 2) - cx;
+            const dy = (y + mod / 2) - cy;
+            if (Math.hypot(dx, dy) < centerRadius + mod * 0.45) continue;
+          }
+
+          if (state.dotStyle === 'dots') {
+            ctx.beginPath();
+            ctx.arc(x + mod / 2, y + mod / 2, mod * 0.44, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (state.dotStyle === 'rounded') {
+            drawRoundRect(ctx, x + mod * 0.08, y + mod * 0.08, mod * 0.84, mod * 0.84, mod * 0.28);
+            ctx.fill();
+          } else if (state.dotStyle === 'diamond') {
+            const mx = x + mod / 2, my = y + mod / 2, rad = mod * 0.48;
+            ctx.beginPath();
+            ctx.moveTo(mx, my - rad);
+            ctx.lineTo(mx + rad, my);
+            ctx.lineTo(mx, my + rad);
+            ctx.lineTo(mx - rad, my);
+            ctx.closePath();
+            ctx.fill();
+          } else {
+            ctx.fillRect(x, y, mod + 0.4, mod + 0.4);
+          }
+        }
+      }
+      ctx.restore();
+
+      // 4. Draw 3 Custom Finder Eyes
+      drawFinderEye(pad, pad, mod, state.eyeStyle, grad);
+      drawFinderEye(pad + (count - 7) * mod, pad, mod, state.eyeStyle, grad);
+      drawFinderEye(pad, pad + (count - 7) * mod, mod, state.eyeStyle, grad);
+
+      // 5. Draw Center Badge (Logo or Emoji)
+      if (hasCenter) {
+        ctx.save();
+        ctx.fillStyle = state.bg;
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 6;
+        if (state.glow > 0) {
+          ctx.shadowColor = state.c1;
+          ctx.shadowBlur = state.glow * 1.5;
+        }
+        ctx.beginPath();
+        ctx.arc(cx, cy, centerRadius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        if (state.logoImg) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(cx, cy, centerRadius - 10, 0, Math.PI * 2);
+          ctx.clip();
+          const imgSize = (centerRadius - 10) * 2;
+          ctx.drawImage(state.logoImg, cx - imgSize / 2, cy - imgSize / 2, imgSize, imgSize);
+          ctx.restore();
+        } else if (state.emoji) {
+          ctx.save();
+          ctx.font = `${Math.round(centerRadius * 1.1)}px "Inter", sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(state.emoji, cx, cy + 6);
+          ctx.restore();
+        }
+      }
+
+      // 6. Optional Bottom Caption
+      if (hasCaption) {
+        ctx.save();
+        ctx.fillStyle = grad;
+        if (state.glow > 0) {
+          ctx.shadowColor = state.c1;
+          ctx.shadowBlur = state.glow;
+        }
+        ctx.font = '800 52px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(state.caption.trim().toUpperCase(), W / 2, H - 76);
+        ctx.restore();
+      }
+    }
+
+    // --- Event Listeners ---
+    $('qrTextInput').addEventListener('input', e => { state.text = e.target.value; renderQR(); });
+    $('captionInput').addEventListener('input', e => { state.caption = e.target.value; renderQR(); });
+
+    document.querySelectorAll('.quick-fill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.text = btn.dataset.quick;
+        $('qrTextInput').value = state.text;
+        renderQR();
+      });
+    });
+
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = PRESETS[btn.dataset.preset];
+        state.c1 = p.c1; state.c2 = p.c2; state.bg = p.bg; state.glow = p.glow;
+        $('color1Input').value = p.c1;
+        $('color2Input').value = p.c2;
+        $('bgColorInput').value = p.bg;
+        $('glowSlider').value = p.glow;
+        $('glowVal').textContent = `${p.glow}px`;
+
+        document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('border-emerald-400', 'bg-emerald-500/15'));
+        btn.classList.add('border-emerald-400', 'bg-emerald-500/15');
+        renderQR();
+      });
+    });
+
+    $('color1Input').addEventListener('input', e => { state.c1 = e.target.value; renderQR(); });
+    $('color2Input').addEventListener('input', e => { state.c2 = e.target.value; renderQR(); });
+    $('bgColorInput').addEventListener('input', e => { state.bg = e.target.value; renderQR(); });
+    $('dotStyleSelect').addEventListener('change', e => { state.dotStyle = e.target.value; renderQR(); });
+    $('eyeStyleSelect').addEventListener('change', e => { state.eyeStyle = e.target.value; renderQR(); });
+    $('glowSlider').addEventListener('input', e => {
+      state.glow = parseInt(e.target.value, 10);
+      $('glowVal').textContent = `${state.glow}px`;
+      renderQR();
+    });
+
+    document.querySelectorAll('.emoji-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.logoImg = null;
+        $('clearLogoBtn').classList.add('hidden');
+        state.emoji = btn.dataset.emoji;
+        $('customEmojiInput').value = state.emoji;
+        document.querySelectorAll('.emoji-btn').forEach(b => b.classList.remove('border-emerald-400', 'bg-emerald-500/15'));
+        btn.classList.add('border-emerald-400', 'bg-emerald-500/15');
+        renderQR();
+      });
+    });
+
+    $('customEmojiInput').addEventListener('input', e => {
+      state.logoImg = null;
+      $('clearLogoBtn').classList.add('hidden');
+      state.emoji = e.target.value.trim();
+      renderQR();
+    });
+
+    $('logoUploadInput').addEventListener('change', e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const img = new Image();
+      img.onload = () => {
+        state.logoImg = img;
+        $('clearLogoBtn').classList.remove('hidden');
+        renderQR();
+        showToast('Custom logo applied!');
+      };
+      img.src = URL.createObjectURL(file);
+    });
+
+    $('clearLogoBtn').addEventListener('click', () => {
+      state.logoImg = null;
+      $('logoUploadInput').value = '';
+      $('clearLogoBtn').classList.add('hidden');
+      renderQR();
+    });
+
+    $('resetBtn').addEventListener('click', () => {
+      Object.assign(state, {
+        c1: '#00ff66', c2: '#00d4ff', bg: '#070a12',
+        dotStyle: 'rounded', eyeStyle: 'rounded', glow: 12,
+        emoji: '⚡', logoImg: null, caption: 'SCAN TO PLAY'
+      });
+      $('color1Input').value = state.c1;
+      $('color2Input').value = state.c2;
+      $('bgColorInput').value = state.bg;
+      $('dotStyleSelect').value = state.dotStyle;
+      $('eyeStyleSelect').value = state.eyeStyle;
+      $('glowSlider').value = state.glow;
+      $('glowVal').textContent = '12px';
+      $('customEmojiInput').value = state.emoji;
+      $('captionInput').value = state.caption;
+      $('clearLogoBtn').classList.add('hidden');
+      renderQR();
+      showToast('Style reset to Matrix Neon.');
+    });
+
+    // --- Download & Copy ---
+    $('downloadPngBtn').addEventListener('click', () => {
+      const a = document.createElement('a');
+      a.href = canvas.toDataURL('image/png');
+      a.download = 'swiplay_neon_qr.png';
+      a.click();
+      showToast('Downloaded HD PNG!');
+    });
+
+    $('copyImgBtn').addEventListener('click', () => {
+      canvas.toBlob(async (blob) => {
+        try {
+          await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+          showToast('QR image copied to clipboard!');
+        } catch {
+          showToast('Copy not supported in this browser — use Download PNG.', false);
+        }
+      });
+    });
+
+    renderQR();
+  </script>
+</body>
+</html>
