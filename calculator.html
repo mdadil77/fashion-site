@@ -1,0 +1,1395 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QUANTUM FX-991 // Engineering Scientific Calculator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #06080d;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(16, 185, 129, 0.08), transparent 40%),
+        radial-gradient(circle at 85% 85%, rgba(56, 189, 248, 0.08), transparent 45%);
+      color: #f4f4f5;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .font-mono-calc {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .calc-shell {
+      background: rgba(13, 17, 26, 0.88);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .lcd-screen {
+      background: linear-gradient(180deg, rgba(6, 9, 15, 0.95) 0%, rgba(11, 16, 26, 0.95) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: inset 0 4px 20px rgba(0, 0, 0, 0.7);
+    }
+
+    .key-btn {
+      transition: transform 0.08s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      user-select: none;
+    }
+
+    .key-btn:active,
+    .key-btn.key-pressed {
+      transform: scale(0.95);
+    }
+
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.25);
+    }
+  </style>
+</head>
+<body class="flex min-h-screen items-center justify-center p-3 sm:p-6 antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-4 right-4 z-50 hidden rounded-xl border border-emerald-500/30 bg-zinc-950/95 px-4 py-2.5 text-xs font-medium text-emerald-300 shadow-2xl backdrop-blur-md">
+    Copied to clipboard
+  </div>
+
+  <!-- Main Responsive Layout -->
+  <main class="mx-auto grid w-full max-w-5xl grid-cols-1 gap-5 lg:grid-cols-12">
+
+    <!-- Left/Main Calculator Body -->
+    <section class="calc-shell flex flex-col justify-between rounded-3xl p-4 sm:p-6 lg:col-span-8">
+
+      <!-- Top Status & Mode Bar -->
+      <header class="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <a href="index.html" class="rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 font-mono-calc text-xs font-semibold text-zinc-300 transition hover:border-emerald-400/40 hover:text-emerald-300">
+            ← Back
+          </a>
+          <div class="flex h-8 w-8 items-center justify-center rounded-xl border border-emerald-400/30 bg-emerald-500/10 font-mono-calc text-xs font-bold text-emerald-400">
+            fx
+          </div>
+          <div>
+            <h1 class="font-mono-calc text-sm font-bold tracking-wider text-white">QUANTUM <span class="text-emerald-400">FX-991</span></h1>
+            <p class="text-[10px] text-zinc-400">64-Bit Engineering Engine</p>
+          </div>
+        </div>
+
+        <!-- Angle Unit, HYP, 2nd Shift & Memory Indicators -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span id="memBadge" class="hidden rounded-lg border border-amber-400/30 bg-amber-500/10 px-2 py-1 font-mono-calc text-[11px] font-semibold text-amber-300">
+            M
+          </span>
+
+          <div class="flex rounded-xl border border-white/10 bg-black/40 p-0.5 font-mono-calc text-xs">
+            <button id="degBtn" type="button" class="rounded-lg bg-emerald-500 px-2.5 py-1 font-bold text-zinc-950 transition">
+              DEG
+            </button>
+            <button id="radBtn" type="button" class="rounded-lg px-2.5 py-1 font-semibold text-zinc-400 transition hover:text-white">
+              RAD
+            </button>
+          </div>
+
+          <button id="hypBtn" type="button" class="rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 font-mono-calc text-xs font-semibold text-zinc-300 transition hover:border-amber-400/40 hover:text-amber-300">
+            HYP
+          </button>
+
+          <button id="shiftBtn" type="button" class="rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 font-mono-calc text-xs font-semibold text-zinc-300 transition hover:border-sky-400/40 hover:text-sky-300">
+            2nd
+          </button>
+        </div>
+      </header>
+
+      <!-- High-Contrast LCD Display -->
+      <div class="lcd-screen relative mb-4 flex flex-col justify-between rounded-2xl p-4 sm:p-5">
+        <div class="mb-2 flex items-center justify-between gap-2">
+          <span id="modeIndicator" class="font-mono-calc text-[11px] tracking-wide text-zinc-500">
+            DEG · STANDARD · HYP OFF
+          </span>
+          <div class="flex items-center gap-1.5">
+            <button id="sdToggleBtn" type="button" title="Toggle Decimal / Fraction" class="rounded-lg border border-white/10 bg-white/5 px-2 py-0.5 font-mono-calc text-[11px] font-semibold text-sky-300 transition hover:border-sky-400/40 hover:bg-sky-500/10">
+              S⇔D
+            </button>
+            <button id="copyResultBtn" type="button" title="Copy Result" class="rounded-lg border border-white/10 bg-white/5 px-2 py-0.5 font-mono-calc text-[11px] text-zinc-400 transition hover:border-white/25 hover:text-white">
+              COPY
+            </button>
+          </div>
+        </div>
+
+        <!-- Expression Input Line -->
+        <div class="w-full overflow-x-auto whitespace-nowrap text-right">
+          <div id="expressionDisplay" class="min-h-[24px] font-mono-calc text-sm text-zinc-400 sm:text-base">
+            0
+          </div>
+        </div>
+
+        <!-- Live Preview / Final Result Line -->
+        <div class="mt-2 flex items-baseline justify-between gap-3 overflow-x-auto">
+          <span id="livePreviewTag" class="font-mono-calc text-[11px] text-emerald-400/70 opacity-0 transition-opacity">
+            =
+          </span>
+          <div id="resultDisplay" class="w-full text-right font-mono-calc text-2xl font-bold tracking-tight text-white sm:text-4xl">
+            0
+          </div>
+        </div>
+      </div>
+
+      <!-- Engineering Mode Selector Bar (8 Modes) -->
+      <nav aria-label="Engineering Calculator Modes" class="mb-4 grid grid-cols-4 gap-1.5">
+        <button data-appmode="calc" type="button" class="app-mode-btn rounded-xl border border-emerald-400 bg-emerald-500/15 py-1.5 font-mono-calc text-[11px] font-bold text-emerald-300 transition">
+          1:COMP
+        </button>
+        <button data-appmode="eqn" type="button" class="app-mode-btn rounded-xl border border-white/10 bg-white/5 py-1.5 font-mono-calc text-[11px] font-semibold text-zinc-300 transition hover:border-white/25 hover:text-white">
+          2:EQN
+        </button>
+        <button data-appmode="complex" type="button" class="app-mode-btn rounded-xl border border-white/10 bg-white/5 py-1.5 font-mono-calc text-[11px] font-semibold text-zinc-300 transition hover:border-white/25 hover:text-white">
+          3:CMPLX
+        </button>
+        <button data-appmode="matrix" type="button" class="app-mode-btn rounded-xl border border-white/10 bg-white/5 py-1.5 font-mono-calc text-[11px] font-semibold text-zinc-300 transition hover:border-white/25 hover:text-white">
+          4:MAT
+        </button>
+        <button data-appmode="vector" type="button" class="app-mode-btn rounded-xl border border-white/10 bg-white/5 py-1.5 font-mono-calc text-[11px] font-semibold text-zinc-300 transition hover:border-white/25 hover:text-white">
+          5:VCT
+        </button>
+        <button data-appmode="base" type="button" class="app-mode-btn rounded-xl border border-white/10 bg-white/5 py-1.5 font-mono-calc text-[11px] font-semibold text-zinc-300 transition hover:border-white/25 hover:text-white">
+          6:BASE-N
+        </button>
+        <button data-appmode="calculus" type="button" class="app-mode-btn rounded-xl border border-white/10 bg-white/5 py-1.5 font-mono-calc text-[11px] font-semibold text-zinc-300 transition hover:border-white/25 hover:text-white">
+          7:CALC
+        </button>
+        <button data-appmode="stat" type="button" class="app-mode-btn rounded-xl border border-white/10 bg-white/5 py-1.5 font-mono-calc text-[11px] font-semibold text-zinc-300 transition hover:border-white/25 hover:text-white">
+          8:STAT
+        </button>
+      </nav>
+
+      <!-- MODE 1: Standard Scientific Keypad View -->
+      <div id="view-calc">
+        <!-- Memory, Combinatorics, % & EXP Strip -->
+        <div class="mb-2.5 grid grid-cols-5 gap-1.5 sm:gap-2">
+          <button data-action="mc" type="button" class="key-btn rounded-xl border border-white/5 bg-white/[0.03] py-1.5 font-mono-calc text-xs font-medium text-zinc-400 hover:bg-white/10 hover:text-white">MC</button>
+          <button data-action="mr" type="button" class="key-btn rounded-xl border border-white/5 bg-white/[0.03] py-1.5 font-mono-calc text-xs font-medium text-zinc-400 hover:bg-white/10 hover:text-white">MR</button>
+          <button data-action="m+" type="button" class="key-btn rounded-xl border border-white/5 bg-white/[0.03] py-1.5 font-mono-calc text-xs font-medium text-zinc-400 hover:bg-white/10 hover:text-white">M+</button>
+          <button data-token="nCr(" type="button" class="key-btn rounded-xl border border-sky-500/20 bg-sky-500/10 py-1.5 font-mono-calc text-xs font-semibold text-sky-300 hover:bg-sky-500/20">nCr</button>
+          <button data-token="nPr(" type="button" class="key-btn rounded-xl border border-sky-500/20 bg-sky-500/10 py-1.5 font-mono-calc text-xs font-semibold text-sky-300 hover:bg-sky-500/20">nPr</button>
+        </div>
+
+        <!-- Scientific + Keypad Matrix (5 Columns) -->
+        <div id="keypadGrid" class="grid grid-cols-5 gap-1.5 sm:gap-2.5">
+          <!-- Row 1: Trig & Clear -->
+          <button id="btnSin" data-fn="sin" type="button" class="key-btn rounded-xl border border-white/10 bg-slate-900/80 py-2.5 sm:py-3 font-mono-calc text-xs sm:text-sm font-semibold text-sky-300 hover:bg-slate-800">sin</button>
+          <button id="btnCos" data-fn="cos" type="button" class="key-btn rounded-xl border border-white/10 bg-slate-900/80 py-2.5 sm:py-3 font-mono-calc text-xs sm:text-sm font-semibold text-sky-300 hover:bg-slate-800">cos</button>
+          <button id="btnTan" data-fn="tan" type="button" class="key-btn rounded-xl border border-white/10 bg-slate-900/80 py-2.5 sm:py-3 font-mono-calc text-xs sm:text-sm font-semibold text-sky-300 hover:bg-slate-800">tan</button>
+          <button data-action="backspace" type="button" class="key-btn rounded-xl border border-amber-500/30 bg-amber-500/15 py-2.5 sm:py-3 font-mono-calc text-xs sm:text-sm font-bold text-amber-300 hover:bg-amber-500/25">DEL</button>
+          <button data-action="clear" type="button" class="key-btn rounded-xl border border-rose-500/30 bg-rose-500/15 py-2.5 sm:py-3 font-mono-calc text-xs sm:text-sm font-bold text-rose-300 hover:bg-rose-500/25">AC</button>
+
+          <!-- Row 2: Logs & Parentheses -->
+          <button id="btnLn" data-fn="ln" type="button" class="key-btn rounded-xl border border-white/10 bg-slate-900/80 py-2.5 sm:py-3 font-mono-calc text-xs sm:text-sm font-semibold text-sky-300 hover:bg-slate-800">ln</button>
+          <button id="btnLog" data-fn="log" type="button" class="key-btn rounded-xl border border-white/10 bg-slate-900/80 py-2.5 sm:py-3 font-mono-calc text-xs sm:text-sm font-semibold text-sky-300 hover:bg-slate-800">log</button>
+          <button data-token="(" type="button" class="key-btn rounded-xl border border-white/10 bg-slate-900/80 py-2.5 sm:py-3 font-mono-calc text-xs sm:text-sm font-semibold text-zinc-200 hover:bg-slate-800">(</button>
+          <button data-token=")" type="button" class="key-btn rounded-xl border border-white/10 bg-slate-900/80 py-2.5 sm:py-3 font-mono-calc text-xs sm:text-sm font-semibold text-zinc-200 hover:bg-slate-800">)</button>
+          <button data-token="," type="button" class="key-btn rounded-xl border border-white/10 bg-slate-900/80 py-2.5 sm:py-3 font-mono-calc text-xs sm:text-sm font-semibold text-zinc-300 hover:bg-slate-800">,</button>
+
+          <!-- Row 3: Root & Digits 7-9 & Divide -->
+          <button id="btnSqrt" data-fn="sqrt" type="button" class="key-btn rounded-xl border border-white/10 bg-slate-900/80 py-2.5 sm:py-3 font-mono-calc text-xs sm:text-sm font-semibold text-sky-300 hover:bg-slate-800">√x</button>
+          <button data-token="7" type="button" class="key-btn rounded-xl border border-white/10 bg-white/[0.06] py-2.5 sm:py-3 font-mono-calc text-base font-bold text-white hover:bg-white/15">7</button>
+          <button data-token="8" type="button" class="key-btn rounded-xl border border-white/10 bg-white/[0.06] py-2.5 sm:py-3 font-mono-calc text-base font-bold text-white hover:bg-white/15">8</button>
+          <button data-token="9" type="button" class="key-btn rounded-xl border border-white/10 bg-white/[0.06] py-2.5 sm:py-3 font-mono-calc text-base font-bold text-white hover:bg-white/15">9</button>
+          <button data-token="÷" type="button" class="key-btn rounded-xl border border-emerald-500/25 bg-emerald-500/10 py-2.5 sm:py-3 font-mono-calc text-base font-bold text-emerald-300 hover:bg-emerald-500/20">÷</button>
+
+          <!-- Row 4: Power & Digits 4-6 & Multiply -->
+          <button id="btnPow" data-fn="pow" type="button" class="key-btn rounded-xl border border-white/10 bg-slate-900/80 py-2.5 sm:py-3 font-mono-calc text-xs sm:text-sm font-semibold text-sky-300 hover:bg-slate-800">x<sup>y</sup></button>
+          <button data-token="4" type="button" class="key-btn rounded-xl border border-white/10 bg-white/[0.06] py-2.5 sm:py-3 font-mono-calc text-base font-bold text-white hover:bg-white/15">4</button>
+          <button data-token="5" type="button" class="key-btn rounded-xl border border-white/10 bg-white/[0.06] py-2.5 sm:py-3 font-mono-calc text-base font-bold text-white hover:bg-white/15">5</button>
+          <button data-token="6" type="button" class="key-btn rounded-xl border border-white/10 bg-white/[0.06] py-2.5 sm:py-3 font-mono-calc text-base font-bold text-white hover:bg-white/15">6</button>
+          <button data-token="×" type="button" class="key-btn rounded-xl border border-emerald-500/25 bg-emerald-500/10 py-2.5 sm:py-3 font-mono-calc text-base font-bold text-emerald-300 hover:bg-emerald-500/20">×</button>
+
+          <!-- Row 5: Factorial & Digits 1-3 & Subtract -->
+          <button id="btnFact" data-fn="fact" type="button" class="key-btn rounded-xl border border-white/10 bg-slate-900/80 py-2.5 sm:py-3 font-mono-calc text-xs sm:text-sm font-semibold text-sky-300 hover:bg-slate-800">n!</button>
+          <button data-token="1" type="button" class="key-btn rounded-xl border border-white/10 bg-white/[0.06] py-2.5 sm:py-3 font-mono-calc text-base font-bold text-white hover:bg-white/15">1</button>
+          <button data-token="2" type="button" class="key-btn rounded-xl border border-white/10 bg-white/[0.06] py-2.5 sm:py-3 font-mono-calc text-base font-bold text-white hover:bg-white/15">2</button>
+          <button data-token="3" type="button" class="key-btn rounded-xl border border-white/10 bg-white/[0.06] py-2.5 sm:py-3 font-mono-calc text-base font-bold text-white hover:bg-white/15">3</button>
+          <button data-token="-" type="button" class="key-btn rounded-xl border border-emerald-500/25 bg-emerald-500/10 py-2.5 sm:py-3 font-mono-calc text-base font-bold text-emerald-300 hover:bg-emerald-500/20">−</button>
+
+          <!-- Row 6: Constant, 0, Decimal, Ans, Add -->
+          <button id="btnConst" data-fn="pi" type="button" class="key-btn rounded-xl border border-white/10 bg-slate-900/80 py-2.5 sm:py-3 font-mono-calc text-xs sm:text-sm font-semibold text-sky-300 hover:bg-slate-800">π</button>
+          <button data-token="0" type="button" class="key-btn rounded-xl border border-white/10 bg-white/[0.06] py-2.5 sm:py-3 font-mono-calc text-base font-bold text-white hover:bg-white/15">0</button>
+          <button data-token="." type="button" class="key-btn rounded-xl border border-white/10 bg-white/[0.06] py-2.5 sm:py-3 font-mono-calc text-base font-bold text-white hover:bg-white/15">.</button>
+          <button data-action="ans" type="button" class="key-btn rounded-xl border border-white/10 bg-slate-900/80 py-2.5 sm:py-3 font-mono-calc text-xs sm:text-sm font-semibold text-zinc-200 hover:bg-slate-800">Ans</button>
+          <button data-token="+" type="button" class="key-btn rounded-xl border border-emerald-500/25 bg-emerald-500/10 py-2.5 sm:py-3 font-mono-calc text-base font-bold text-emerald-300 hover:bg-emerald-500/20">+</button>
+
+          <!-- Row 7: Percent, EXP (×10^x), Execute Bar -->
+          <button data-token="%" type="button" class="key-btn rounded-xl border border-white/10 bg-slate-900/80 py-2.5 sm:py-3 font-mono-calc text-xs sm:text-sm font-semibold text-zinc-200 hover:bg-slate-800">%</button>
+          <button data-token="×10^" type="button" class="key-btn rounded-xl border border-white/10 bg-slate-900/80 py-2.5 sm:py-3 font-mono-calc text-xs font-semibold text-zinc-200 hover:bg-slate-800">×10<sup>x</sup></button>
+          <button data-action="equals" type="button" class="col-span-3 key-btn rounded-xl bg-emerald-500 py-2.5 sm:py-3 font-mono-calc text-base sm:text-lg font-bold text-zinc-950 shadow-lg shadow-emerald-500/25 hover:bg-emerald-400">EXE (=)</button>
+        </div>
+      </div>
+
+      <!-- MODE 2: Equation Solver -->
+      <div id="view-eqn" class="hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/10 bg-black/30 p-2.5">
+          <span class="font-mono-calc text-xs font-semibold text-emerald-400">EQN TYPE:</span>
+          <div class="flex flex-wrap gap-1.5 font-mono-calc text-xs">
+            <button data-eqntype="sim2" type="button" class="eqn-type-btn rounded-lg bg-emerald-500 px-2.5 py-1 font-bold text-zinc-950">2-Unknown</button>
+            <button data-eqntype="sim3" type="button" class="eqn-type-btn rounded-lg bg-white/5 px-2.5 py-1 text-zinc-300 hover:bg-white/10">3-Unknown</button>
+            <button data-eqntype="quad" type="button" class="eqn-type-btn rounded-lg bg-white/5 px-2.5 py-1 text-zinc-300 hover:bg-white/10">Quadratic</button>
+            <button data-eqntype="cubic" type="button" class="eqn-type-btn rounded-lg bg-white/5 px-2.5 py-1 text-zinc-300 hover:bg-white/10">Cubic</button>
+          </div>
+        </div>
+
+        <div id="eqnInputsContainer" class="rounded-2xl border border-white/10 bg-black/25 p-4 font-mono-calc text-xs"></div>
+
+        <div class="flex items-center justify-between gap-3">
+          <button id="clearEqnBtn" type="button" class="rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 font-mono-calc text-xs font-semibold text-zinc-300 hover:bg-white/10">
+            Clear Coeffs
+          </button>
+          <button id="solveEqnBtn" type="button" class="flex-1 rounded-xl bg-emerald-500 py-2.5 font-mono-calc text-xs font-bold text-zinc-950 shadow-lg shadow-emerald-500/20 hover:bg-emerald-400">
+            SOLVE EQUATION (=)
+          </button>
+        </div>
+
+        <div id="eqnResultBox" class="rounded-2xl border border-emerald-500/25 bg-emerald-500/5 p-4 font-mono-calc text-xs text-zinc-200">
+          Enter coefficients and press <span class="font-bold text-emerald-400">SOLVE EQUATION</span>.
+        </div>
+      </div>
+
+      <!-- MODE 3: Complex Number Engine -->
+      <div id="view-complex" class="hidden space-y-4 font-mono-calc text-xs">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div class="rounded-2xl border border-white/10 bg-black/30 p-3.5">
+            <p class="mb-2 font-bold text-sky-300">Z₁ = a + bi</p>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="block">
+                <span class="text-[10px] text-zinc-400">Real (a)</span>
+                <input id="c1Re" type="number" step="any" value="3" class="mt-1 w-full rounded-lg border border-white/15 bg-zinc-900 px-2.5 py-1.5 text-white outline-none focus:border-emerald-400" />
+              </label>
+              <label class="block">
+                <span class="text-[10px] text-zinc-400">Imag (b)</span>
+                <input id="c1Im" type="number" step="any" value="4" class="mt-1 w-full rounded-lg border border-white/15 bg-zinc-900 px-2.5 py-1.5 text-white outline-none focus:border-emerald-400" />
+              </label>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-white/10 bg-black/30 p-3.5">
+            <p class="mb-2 font-bold text-amber-300">Z₂ = c + di</p>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="block">
+                <span class="text-[10px] text-zinc-400">Real (c)</span>
+                <input id="c2Re" type="number" step="any" value="1" class="mt-1 w-full rounded-lg border border-white/15 bg-zinc-900 px-2.5 py-1.5 text-white outline-none focus:border-emerald-400" />
+              </label>
+              <label class="block">
+                <span class="text-[10px] text-zinc-400">Imag (d)</span>
+                <input id="c2Im" type="number" step="any" value="-2" class="mt-1 w-full rounded-lg border border-white/15 bg-zinc-900 px-2.5 py-1.5 text-white outline-none focus:border-emerald-400" />
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-4 gap-2">
+          <button data-cmplx="add" type="button" class="cmplx-op-btn rounded-xl border border-white/10 bg-white/5 py-2 font-bold text-white hover:border-emerald-400">Z₁ + Z₂</button>
+          <button data-cmplx="sub" type="button" class="cmplx-op-btn rounded-xl border border-white/10 bg-white/5 py-2 font-bold text-white hover:border-emerald-400">Z₁ − Z₂</button>
+          <button data-cmplx="mul" type="button" class="cmplx-op-btn rounded-xl border border-white/10 bg-white/5 py-2 font-bold text-white hover:border-emerald-400">Z₁ × Z₂</button>
+          <button data-cmplx="div" type="button" class="cmplx-op-btn rounded-xl border border-white/10 bg-white/5 py-2 font-bold text-white hover:border-emerald-400">Z₁ ÷ Z₂</button>
+          <button data-cmplx="polar1" type="button" class="cmplx-op-btn rounded-xl border border-sky-500/25 bg-sky-500/10 py-2 font-semibold text-sky-300 hover:bg-sky-500/20">Z₁ → r∠θ</button>
+          <button data-cmplx="conj1" type="button" class="cmplx-op-btn rounded-xl border border-sky-500/25 bg-sky-500/10 py-2 font-semibold text-sky-300 hover:bg-sky-500/20">Conj(Z₁)</button>
+          <button data-cmplx="inv1" type="button" class="cmplx-op-btn rounded-xl border border-sky-500/25 bg-sky-500/10 py-2 font-semibold text-sky-300 hover:bg-sky-500/20">1 / Z₁</button>
+          <button data-cmplx="sq1" type="button" class="cmplx-op-btn rounded-xl border border-sky-500/25 bg-sky-500/10 py-2 font-semibold text-sky-300 hover:bg-sky-500/20">Z₁²</button>
+        </div>
+
+        <div id="complexResultBox" class="rounded-2xl border border-emerald-500/25 bg-emerald-500/5 p-4 text-zinc-200">
+          Select an operation above to evaluate rectangular &amp; polar forms.
+        </div>
+      </div>
+
+      <!-- MODE 4: Matrix Calculator -->
+      <div id="view-matrix" class="hidden space-y-4 font-mono-calc text-xs">
+        <div class="flex items-center justify-between rounded-2xl border border-white/10 bg-black/30 p-2.5">
+          <span class="font-semibold text-emerald-400">DIMENSION:</span>
+          <div class="flex gap-2">
+            <button data-matdim="2" type="button" class="mat-dim-btn rounded-lg bg-emerald-500 px-3 py-1 font-bold text-zinc-950">2 × 2</button>
+            <button data-matdim="3" type="button" class="mat-dim-btn rounded-lg bg-white/5 px-3 py-1 text-zinc-300 hover:bg-white/10">3 × 3</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div class="rounded-2xl border border-white/10 bg-black/30 p-3">
+            <p class="mb-2 font-bold text-sky-300">Matrix [A]</p>
+            <div id="matAGrid" class="grid gap-1.5"></div>
+          </div>
+          <div class="rounded-2xl border border-white/10 bg-black/30 p-3">
+            <p class="mb-2 font-bold text-amber-300">Matrix [B]</p>
+            <div id="matBGrid" class="grid gap-1.5"></div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-4 gap-2">
+          <button data-matop="detA" type="button" class="mat-op-btn rounded-xl border border-sky-500/25 bg-sky-500/10 py-2 font-semibold text-sky-300 hover:bg-sky-500/20">Det(A)</button>
+          <button data-matop="invA" type="button" class="mat-op-btn rounded-xl border border-sky-500/25 bg-sky-500/10 py-2 font-semibold text-sky-300 hover:bg-sky-500/20">Inv(A⁻¹)</button>
+          <button data-matop="transA" type="button" class="mat-op-btn rounded-xl border border-sky-500/25 bg-sky-500/10 py-2 font-semibold text-sky-300 hover:bg-sky-500/20">Trn(Aᵀ)</button>
+          <button data-matop="detB" type="button" class="mat-op-btn rounded-xl border border-amber-500/25 bg-amber-500/10 py-2 font-semibold text-amber-300 hover:bg-amber-500/20">Det(B)</button>
+          <button data-matop="add" type="button" class="mat-op-btn rounded-xl border border-white/10 bg-white/5 py-2 font-bold text-white hover:border-emerald-400">A + B</button>
+          <button data-matop="sub" type="button" class="mat-op-btn rounded-xl border border-white/10 bg-white/5 py-2 font-bold text-white hover:border-emerald-400">A − B</button>
+          <button data-matop="mul" type="button" class="mat-op-btn rounded-xl border border-white/10 bg-white/5 py-2 font-bold text-white hover:border-emerald-400">A × B</button>
+          <button data-matop="invB" type="button" class="mat-op-btn rounded-xl border border-amber-500/25 bg-amber-500/10 py-2 font-semibold text-amber-300 hover:bg-amber-500/20">Inv(B⁻¹)</button>
+        </div>
+
+        <div id="matrixResultBox" class="overflow-x-auto rounded-2xl border border-emerald-500/25 bg-emerald-500/5 p-4 text-zinc-200">
+          Select a matrix operation above.
+        </div>
+      </div>
+
+      <!-- MODE 5: 3D Vector Algebra -->
+      <div id="view-vector" class="hidden space-y-4 font-mono-calc text-xs">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div class="rounded-2xl border border-white/10 bg-black/30 p-3.5">
+            <p class="mb-2 font-bold text-sky-300">VctA = xî + yĵ + zk̂</p>
+            <div class="grid grid-cols-3 gap-2">
+              <input id="vaX" type="number" step="any" value="2" placeholder="x" class="w-full rounded-lg border border-white/15 bg-zinc-900 px-2 py-1.5 text-center text-white outline-none focus:border-emerald-400" />
+              <input id="vaY" type="number" step="any" value="-3" placeholder="y" class="w-full rounded-lg border border-white/15 bg-zinc-900 px-2 py-1.5 text-center text-white outline-none focus:border-emerald-400" />
+              <input id="vaZ" type="number" step="any" value="6" placeholder="z" class="w-full rounded-lg border border-white/15 bg-zinc-900 px-2 py-1.5 text-center text-white outline-none focus:border-emerald-400" />
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-white/10 bg-black/30 p-3.5">
+            <p class="mb-2 font-bold text-amber-300">VctB = xî + yĵ + zk̂</p>
+            <div class="grid grid-cols-3 gap-2">
+              <input id="vbX" type="number" step="any" value="4" placeholder="x" class="w-full rounded-lg border border-white/15 bg-zinc-900 px-2 py-1.5 text-center text-white outline-none focus:border-emerald-400" />
+              <input id="vbY" type="number" step="any" value="1" placeholder="y" class="w-full rounded-lg border border-white/15 bg-zinc-900 px-2 py-1.5 text-center text-white outline-none focus:border-emerald-400" />
+              <input id="vbZ" type="number" step="any" value="-2" placeholder="z" class="w-full rounded-lg border border-white/15 bg-zinc-900 px-2 py-1.5 text-center text-white outline-none focus:border-emerald-400" />
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 sm:grid-cols-6">
+          <button data-vctop="dot" type="button" class="vct-op-btn rounded-xl border border-white/10 bg-white/5 py-2 font-bold text-white hover:border-emerald-400">A · B</button>
+          <button data-vctop="cross" type="button" class="vct-op-btn rounded-xl border border-white/10 bg-white/5 py-2 font-bold text-white hover:border-emerald-400">A × B</button>
+          <button data-vctop="angle" type="button" class="vct-op-btn rounded-xl border border-sky-500/25 bg-sky-500/10 py-2 font-semibold text-sky-300 hover:bg-sky-500/20">Angle θ</button>
+          <button data-vctop="magA" type="button" class="vct-op-btn rounded-xl border border-sky-500/25 bg-sky-500/10 py-2 font-semibold text-sky-300 hover:bg-sky-500/20">|VctA|</button>
+          <button data-vctop="unitA" type="button" class="vct-op-btn rounded-xl border border-sky-500/25 bg-sky-500/10 py-2 font-semibold text-sky-300 hover:bg-sky-500/20">Unit(A)</button>
+          <button data-vctop="add" type="button" class="vct-op-btn rounded-xl border border-white/10 bg-white/5 py-2 font-bold text-white hover:border-emerald-400">A + B</button>
+        </div>
+
+        <div id="vectorResultBox" class="rounded-2xl border border-emerald-500/25 bg-emerald-500/5 p-4 text-zinc-200">
+          Select a vector operation above.
+        </div>
+      </div>
+
+      <!-- MODE 6: Base-N Number Systems -->
+      <div id="view-base" class="hidden space-y-4 font-mono-calc text-xs">
+        <div class="rounded-2xl border border-white/10 bg-black/30 p-3.5">
+          <div class="mb-2 flex items-center justify-between">
+            <span class="font-bold text-emerald-400">INTEGER INPUT</span>
+            <select id="baseInputRadix" class="rounded-lg border border-white/15 bg-zinc-900 px-2.5 py-1 text-white outline-none">
+              <option value="10" selected>DEC (Base 10)</option>
+              <option value="16">HEX (Base 16)</option>
+              <option value="2">BIN (Base 2)</option>
+              <option value="8">OCT (Base 8)</option>
+            </select>
+          </div>
+          <input id="baseInputVal" type="text" value="255" placeholder="Enter integer..." class="w-full rounded-xl border border-white/15 bg-zinc-900 px-3 py-2 text-sm font-bold uppercase text-white outline-none focus:border-emerald-400" />
+        </div>
+
+        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div class="rounded-xl border border-white/10 bg-white/[0.03] p-3">
+            <span class="text-[10px] text-zinc-400">DEC (Decimal)</span>
+            <div id="outDec" class="mt-0.5 text-sm font-bold text-white">255</div>
+          </div>
+          <div class="rounded-xl border border-white/10 bg-white/[0.03] p-3">
+            <span class="text-[10px] text-sky-400">HEX (Hexadecimal)</span>
+            <div id="outHex" class="mt-0.5 text-sm font-bold text-sky-300">FF</div>
+          </div>
+          <div class="rounded-xl border border-white/10 bg-white/[0.03] p-3">
+            <span class="text-[10px] text-emerald-400">BIN (Binary)</span>
+            <div id="outBin" class="mt-0.5 break-all text-sm font-bold text-emerald-300">1111 1111</div>
+          </div>
+          <div class="rounded-xl border border-white/10 bg-white/[0.03] p-3">
+            <span class="text-[10px] text-amber-400">OCT (Octal)</span>
+            <div id="outOct" class="mt-0.5 text-sm font-bold text-amber-300">377</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-4 gap-2">
+          <button data-bitop="not" type="button" class="bit-op-btn rounded-xl border border-white/10 bg-white/5 py-2 font-semibold text-zinc-200 hover:border-emerald-400">NOT (~x)</button>
+          <button data-bitop="shl" type="button" class="bit-op-btn rounded-xl border border-white/10 bg-white/5 py-2 font-semibold text-zinc-200 hover:border-emerald-400">x &lt;&lt; 1</button>
+          <button data-bitop="shr" type="button" class="bit-op-btn rounded-xl border border-white/10 bg-white/5 py-2 font-semibold text-zinc-200 hover:border-emerald-400">x &gt;&gt; 1</button>
+          <button data-bitop="neg" type="button" class="bit-op-btn rounded-xl border border-white/10 bg-white/5 py-2 font-semibold text-zinc-200 hover:border-emerald-400">2's Comp</button>
+        </div>
+      </div>
+
+      <!-- MODE 7: Numerical Calculus (d/dx, Integral, Summation) -->
+      <div id="view-calculus" class="hidden space-y-4 font-mono-calc text-xs">
+        <div class="rounded-2xl border border-white/10 bg-black/30 p-3.5 space-y-3">
+          <label class="block">
+            <span class="text-[10px] font-bold text-emerald-400">FUNCTION f(x)  — use x, sin(x), x^2, exp(x), ln(x)</span>
+            <input id="calcExpr" type="text" value="x^2 + 3*x" class="mt-1 w-full rounded-xl border border-white/15 bg-zinc-900 px-3 py-2 text-sm text-white outline-none focus:border-emerald-400" />
+          </label>
+          <div class="grid grid-cols-3 gap-2">
+            <label class="block">
+              <span class="text-[10px] text-sky-300">Point x₀ / Lower (a)</span>
+              <input id="calcA" type="number" step="any" value="0" class="mt-1 w-full rounded-lg border border-white/15 bg-zinc-900 px-2.5 py-1.5 text-white outline-none focus:border-emerald-400" />
+            </label>
+            <label class="block">
+              <span class="text-[10px] text-amber-300">Upper (b)</span>
+              <input id="calcB" type="number" step="any" value="4" class="mt-1 w-full rounded-lg border border-white/15 bg-zinc-900 px-2.5 py-1.5 text-white outline-none focus:border-emerald-400" />
+            </label>
+            <label class="block">
+              <span class="text-[10px] text-zinc-400">Evaluate at x</span>
+              <input id="calcX0" type="number" step="any" value="2" class="mt-1 w-full rounded-lg border border-white/15 bg-zinc-900 px-2.5 py-1.5 text-white outline-none focus:border-emerald-400" />
+            </label>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <button data-calcop="deriv" type="button" class="calc-op-btn rounded-xl border border-sky-500/25 bg-sky-500/10 py-2.5 font-bold text-sky-300 hover:bg-sky-500/20">d/dx at x</button>
+          <button data-calcop="integ" type="button" class="calc-op-btn rounded-xl border border-emerald-500/25 bg-emerald-500/10 py-2.5 font-bold text-emerald-300 hover:bg-emerald-500/20">∫ f(x)dx [a,b]</button>
+          <button data-calcop="sum" type="button" class="calc-op-btn rounded-xl border border-amber-500/25 bg-amber-500/10 py-2.5 font-bold text-amber-300 hover:bg-amber-500/20">Σ f(x) [a..b]</button>
+        </div>
+
+        <div id="calculusResultBox" class="rounded-2xl border border-emerald-500/25 bg-emerald-500/5 p-4 text-zinc-200">
+          Enter <span class="text-white">f(x)</span> and pick Derivative, Definite Integral, or Summation.
+        </div>
+      </div>
+
+      <!-- MODE 8: 1-Variable Statistics -->
+      <div id="view-stat" class="hidden space-y-4 font-mono-calc text-xs">
+        <div class="rounded-2xl border border-white/10 bg-black/30 p-3.5">
+          <label class="block">
+            <span class="text-[10px] font-bold text-emerald-400">DATA VALUES (comma or space separated)</span>
+            <textarea id="statInput" rows="3" class="mt-1.5 w-full rounded-xl border border-white/15 bg-zinc-900 p-2.5 text-sm text-white outline-none focus:border-emerald-400">12, 15, 18, 22, 25, 30</textarea>
+          </label>
+        </div>
+
+        <button id="computeStatBtn" type="button" class="w-full rounded-xl bg-emerald-500 py-2.5 font-mono-calc text-xs font-bold text-zinc-950 shadow-lg shadow-emerald-500/20 hover:bg-emerald-400">
+          COMPUTE 1-VAR STATS (=)
+        </button>
+
+        <div id="statResultBox" class="rounded-2xl border border-emerald-500/25 bg-emerald-500/5 p-4 text-zinc-200">
+          Press <span class="font-bold text-emerald-400">COMPUTE 1-VAR STATS</span> to calculate Mean, Median, and Standard Deviation.
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Sidebar: Calculation Tape & Quick Shortcuts -->
+    <aside class="calc-shell flex flex-col justify-between rounded-3xl p-4 sm:p-5 lg:col-span-4">
+      <div>
+        <div class="mb-3 flex items-center justify-between border-b border-white/10 pb-3">
+          <div>
+            <h2 class="font-mono-calc text-xs font-bold uppercase tracking-wider text-emerald-400">
+              // Calculation Tape
+            </h2>
+            <p class="text-[11px] text-zinc-400">Click any entry to reuse</p>
+          </div>
+          <button id="clearHistoryBtn" type="button" class="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 font-mono-calc text-[11px] text-zinc-400 transition hover:border-rose-400/40 hover:text-rose-300">
+            Clear
+          </button>
+        </div>
+
+        <div id="historyList" class="flex max-h-[340px] lg:max-h-[430px] flex-col gap-2 overflow-y-auto pr-1">
+          <div id="emptyHistory" class="rounded-2xl border border-dashed border-white/10 px-4 py-8 text-center">
+            <p class="font-mono-calc text-xs text-zinc-500">No calculations yet</p>
+            <p class="mt-1 text-[11px] text-zinc-600">Try <span class="text-zinc-400">sin(45) × √2</span> or press <span class="text-zinc-400">Enter</span></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Keyboard Shortcuts Legend -->
+      <div class="mt-4 rounded-2xl border border-white/10 bg-black/30 p-3.5">
+        <p class="mb-2 font-mono-calc text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+          Keyboard Shortcuts
+        </p>
+        <div class="grid grid-cols-2 gap-y-1.5 text-[11px] text-zinc-400">
+          <span><kbd class="rounded bg-white/10 px-1.5 py-0.5 font-mono-calc text-zinc-200">Enter</kbd> Evaluate</span>
+          <span><kbd class="rounded bg-white/10 px-1.5 py-0.5 font-mono-calc text-zinc-200">Esc</kbd> Clear All</span>
+          <span><kbd class="rounded bg-white/10 px-1.5 py-0.5 font-mono-calc text-zinc-200">^ / ! / %</kbd> Ops</span>
+          <span><kbd class="rounded bg-white/10 px-1.5 py-0.5 font-mono-calc text-zinc-200">s c t</kbd> sin cos tan</span>
+        </div>
+      </div>
+    </aside>
+
+  </main>
+
+  <script>
+    // --- Calculator State ---
+    const state = {
+      expression: '',
+      lastAnswer: 0,
+      memory: 0,
+      hasMemory: false,
+      angleMode: 'DEG',
+      isShift: false,
+      isHyp: false,
+      isFractionView: false,
+      justEvaluated: false,
+      history: []
+    };
+
+    // --- DOM Elements ---
+    const expressionDisplay = document.getElementById('expressionDisplay');
+    const resultDisplay = document.getElementById('resultDisplay');
+    const livePreviewTag = document.getElementById('livePreviewTag');
+    const degBtn = document.getElementById('degBtn');
+    const radBtn = document.getElementById('radBtn');
+    const hypBtn = document.getElementById('hypBtn');
+    const shiftBtn = document.getElementById('shiftBtn');
+    const sdToggleBtn = document.getElementById('sdToggleBtn');
+    const modeIndicator = document.getElementById('modeIndicator');
+    const memBadge = document.getElementById('memBadge');
+    const historyList = document.getElementById('historyList');
+    const emptyHistory = document.getElementById('emptyHistory');
+    const toast = document.getElementById('toast');
+
+    const btnSin = document.getElementById('btnSin');
+    const btnCos = document.getElementById('btnCos');
+    const btnTan = document.getElementById('btnTan');
+    const btnLn = document.getElementById('btnLn');
+    const btnLog = document.getElementById('btnLog');
+    const btnSqrt = document.getElementById('btnSqrt');
+    const btnPow = document.getElementById('btnPow');
+    const btnFact = document.getElementById('btnFact');
+    const btnConst = document.getElementById('btnConst');
+
+    // --- Math Helpers ---
+    function toRadians(val) {
+      return state.angleMode === 'DEG' ? (val * Math.PI) / 180 : val;
+    }
+
+    function fromRadians(rad) {
+      return state.angleMode === 'DEG' ? (rad * 180) / Math.PI : rad;
+    }
+
+    function factorial(n) {
+      if (!Number.isFinite(n) || n < 0 || Math.floor(n) !== n) throw new Error('Domain Error');
+      if (n > 170) return Infinity;
+      let res = 1;
+      for (let i = 2; i <= n; i++) res *= i;
+      return res;
+    }
+
+    function toFraction(x, maxDen = 10000) {
+      if (!Number.isFinite(x) || Math.abs(x - Math.round(x)) < 1e-10) return String(Math.round(x));
+      const sign = x < 0 ? '-' : '';
+      let val = Math.abs(x);
+      let h1 = 1, h2 = 0, k1 = 0, k2 = 1, b = val;
+      for (let i = 0; i < 20; i++) {
+        const a = Math.floor(b);
+        let aux = h1; h1 = a * h1 + h2; h2 = aux;
+        aux = k1; k1 = a * k1 + k2; k2 = aux;
+        if (k1 > maxDen) { h1 = h2; k1 = k2; break; }
+        if (Math.abs(val - h1 / k1) < 1e-9) break;
+        b = 1 / (b - a);
+      }
+      return k1 === 1 ? `${sign}${h1}` : `${sign}${h1}/${k1}`;
+    }
+
+    function cleanNum(n) {
+      if (Math.abs(n) < 1e-11) return 0;
+      return Number(Number(n).toPrecision(10));
+    }
+
+    // --- Safe Mathematical Expression Evaluator ---
+    function evaluateExpression(rawExpr, xVal = null) {
+      if (!rawExpr || !rawExpr.trim()) return 0;
+
+      let expr = rawExpr
+        .replace(/×/g, '*')
+        .replace(/÷/g, '/')
+        .replace(/−/g, '-')
+        .replace(/π/g, 'Math.PI')
+        .replace(/\be\b/g, 'Math.E')
+        .replace(/\bAns\b/g, `(${state.lastAnswer})`);
+
+      if (xVal !== null) {
+        expr = expr.replace(/\bx\b/g, `(${xVal})`);
+      }
+
+      const openParens = (expr.match(/\(/g) || []).length;
+      const closeParens = (expr.match(/\)/g) || []).length;
+      if (openParens > closeParens) {
+        expr += ')'.repeat(openParens - closeParens);
+      }
+
+      // Percentage postfix: 50% -> (50/100)
+      expr = expr.replace(/(\d+(?:\.\d+)?|\([^()]+\))%/g, '($1/100)');
+
+      // Implicit multiplication
+      expr = expr
+        .replace(/(\d|\))(?=(Math\.PI|Math\.E|\(|asinh|acosh|atanh|sinh|cosh|tanh|asin|acos|atan|sin|cos|tan|ln|log|sqrt|cbrt|abs|exp|pow10))/g, '$1*')
+        .replace(/(Math\.PI|Math\.E|\))(?=(\d|\())/g, '$1*');
+
+      // Factorial postfix
+      expr = expr.replace(/(\d+(?:\.\d+)?|\([^()]+\))!/g, 'fact($1)');
+
+      // Power operator ^ -> **
+      expr = expr.replace(/\^/g, '**');
+
+      const scope = {
+        sin: (x) => (state.angleMode === 'DEG' && Math.abs(x % 180) === 0 ? 0 : Math.sin(toRadians(x))),
+        cos: (x) => (state.angleMode === 'DEG' && Math.abs(x % 180) === 90 ? 0 : Math.cos(toRadians(x))),
+        tan: (x) => {
+          if (state.angleMode === 'DEG' && Math.abs(x % 180) === 90) throw new Error('Undefined');
+          if (state.angleMode === 'DEG' && Math.abs(x % 180) === 0) return 0;
+          return Math.tan(toRadians(x));
+        },
+        asin: (x) => { if (x < -1 || x > 1) throw new Error('Domain Error'); return fromRadians(Math.asin(x)); },
+        acos: (x) => { if (x < -1 || x > 1) throw new Error('Domain Error'); return fromRadians(Math.acos(x)); },
+        atan: (x) => fromRadians(Math.atan(x)),
+        sinh: (x) => Math.sinh(x),
+        cosh: (x) => Math.cosh(x),
+        tanh: (x) => Math.tanh(x),
+        asinh: (x) => Math.asinh(x),
+        acosh: (x) => { if (x < 1) throw new Error('Domain Error'); return Math.acosh(x); },
+        atanh: (x) => { if (x <= -1 || x >= 1) throw new Error('Domain Error'); return Math.atanh(x); },
+        ln: (x) => { if (x <= 0) throw new Error('Domain Error'); return Math.log(x); },
+        log: (x) => { if (x <= 0) throw new Error('Domain Error'); return Math.log10(x); },
+        sqrt: (x) => { if (x < 0) throw new Error('Domain Error'); return Math.sqrt(x); },
+        cbrt: (x) => Math.cbrt(x),
+        abs: (x) => Math.abs(x),
+        exp: (x) => Math.exp(x),
+        pow10: (x) => Math.pow(10, x),
+        fact: factorial,
+        nCr: (n, r) => {
+          if (r < 0 || n < 0 || r > n || Math.floor(n) !== n || Math.floor(r) !== r) throw new Error('Domain Error');
+          return factorial(n) / (factorial(r) * factorial(n - r));
+        },
+        nPr: (n, r) => {
+          if (r < 0 || n < 0 || r > n || Math.floor(n) !== n || Math.floor(r) !== r) throw new Error('Domain Error');
+          return factorial(n) / factorial(n - r);
+        }
+      };
+
+      const sanitizedCheck = expr.replace(/Math\.(PI|E)|asinh|acosh|atanh|sinh|cosh|tanh|asin|acos|atan|sin|cos|tan|ln|log|sqrt|cbrt|abs|exp|pow10|fact|nCr|nPr/g, '');
+      if (/[^0-9+\-*/().,\s*]/.test(sanitizedCheck)) {
+        throw new Error('Syntax Error');
+      }
+
+      const fn = new Function(...Object.keys(scope), `"use strict"; return (${expr});`);
+      const value = fn(...Object.values(scope));
+
+      if (typeof value !== 'number' || Number.isNaN(value)) throw new Error('Math Error');
+      if (!Number.isFinite(value)) throw new Error(value > 0 ? 'Infinity' : '-Infinity');
+
+      return Number(Number(value.toPrecision(12)));
+    }
+
+    function formatNumber(num) {
+      if (typeof num === 'string') return num;
+      if (!Number.isFinite(num)) return String(num);
+      if (state.isFractionView) return toFraction(num);
+      if (Math.abs(num) !== 0 && (Math.abs(num) >= 1e12 || Math.abs(num) < 1e-8)) {
+        return num.toExponential(6).replace(/\.?0+e/, 'e');
+      }
+      const parts = String(num).split('.');
+      parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      return parts.join('.');
+    }
+
+    // --- UI Updates ---
+    function updateDisplay() {
+      expressionDisplay.textContent = state.expression || '0';
+
+      if (!state.expression) {
+        resultDisplay.textContent = '0';
+        livePreviewTag.classList.add('opacity-0');
+        return;
+      }
+
+      try {
+        const previewVal = evaluateExpression(state.expression);
+        resultDisplay.textContent = formatNumber(previewVal);
+        resultDisplay.classList.remove('text-rose-400');
+        resultDisplay.classList.add('text-white');
+        livePreviewTag.classList.remove('opacity-0');
+      } catch {
+        if (!state.justEvaluated) livePreviewTag.classList.add('opacity-0');
+      }
+    }
+
+    function updateShiftUI() {
+      shiftBtn.className = state.isShift
+        ? 'rounded-xl border border-sky-400 bg-sky-500/20 px-2.5 py-1.5 font-mono-calc text-xs font-bold text-sky-300 transition'
+        : 'rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 font-mono-calc text-xs font-semibold text-zinc-300 transition hover:border-sky-400/40 hover:text-sky-300';
+
+      hypBtn.className = state.isHyp
+        ? 'rounded-xl border border-amber-400 bg-amber-500/20 px-2.5 py-1.5 font-mono-calc text-xs font-bold text-amber-300 transition'
+        : 'rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 font-mono-calc text-xs font-semibold text-zinc-300 transition hover:border-amber-400/40 hover:text-amber-300';
+
+      modeIndicator.textContent = `${state.angleMode} · ${state.isShift ? '2ND' : 'STD'} · HYP ${state.isHyp ? 'ON' : 'OFF'}`;
+
+      if (state.isHyp) {
+        btnSin.innerHTML = state.isShift ? 'sinh<sup>-1</sup>' : 'sinh';
+        btnCos.innerHTML = state.isShift ? 'cosh<sup>-1</sup>' : 'cosh';
+        btnTan.innerHTML = state.isShift ? 'tanh<sup>-1</sup>' : 'tanh';
+      } else {
+        btnSin.innerHTML = state.isShift ? 'sin<sup>-1</sup>' : 'sin';
+        btnCos.innerHTML = state.isShift ? 'cos<sup>-1</sup>' : 'cos';
+        btnTan.innerHTML = state.isShift ? 'tan<sup>-1</sup>' : 'tan';
+      }
+
+      btnLn.innerHTML = state.isShift ? 'e<sup>x</sup>' : 'ln';
+      btnLog.innerHTML = state.isShift ? '10<sup>x</sup>' : 'log';
+      btnSqrt.innerHTML = state.isShift ? '∛x' : '√x';
+      btnPow.innerHTML = state.isShift ? 'x<sup>2</sup>' : 'x<sup>y</sup>';
+      btnFact.innerHTML = state.isShift ? '|x|' : 'n!';
+      btnConst.textContent = state.isShift ? 'e' : 'π';
+    }
+
+    function renderHistory() {
+      if (state.history.length === 0) {
+        historyList.innerHTML = '';
+        historyList.appendChild(emptyHistory);
+        return;
+      }
+
+      historyList.innerHTML = '';
+      state.history.forEach((item) => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'w-full rounded-2xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 text-right transition hover:border-emerald-400/40 hover:bg-emerald-500/10';
+        card.innerHTML = `
+          <div class="truncate font-mono-calc text-xs text-zinc-400">${item.expr}</div>
+          <div class="mt-0.5 font-mono-calc text-sm font-bold text-emerald-300">= ${formatNumber(item.result)}</div>
+        `;
+        card.addEventListener('click', () => {
+          state.expression = String(item.result);
+          state.justEvaluated = false;
+          updateDisplay();
+        });
+        historyList.appendChild(card);
+      });
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add('hidden'), 2000);
+    }
+
+    // --- Input Handlers ---
+    function appendToken(token) {
+      const operators = ['+', '-', '×', '÷', '^', '%', '×10^'];
+      if (state.justEvaluated) {
+        state.expression = operators.includes(token) ? `Ans${token}` : token;
+        state.justEvaluated = false;
+      } else {
+        state.expression += token;
+      }
+      updateDisplay();
+    }
+
+    function handleFunctionKey(fnKey) {
+      if (state.justEvaluated) {
+        state.expression = '';
+        state.justEvaluated = false;
+      }
+
+      const trigMap = state.isHyp
+        ? (state.isShift ? { sin: 'asinh(', cos: 'acosh(', tan: 'atanh(' } : { sin: 'sinh(', cos: 'cosh(', tan: 'tanh(' })
+        : (state.isShift ? { sin: 'asin(', cos: 'acos(', tan: 'atan(' } : { sin: 'sin(', cos: 'cos(', tan: 'tan(' });
+
+      const otherMap = state.isShift
+        ? { ln: 'exp(', log: 'pow10(', sqrt: 'cbrt(', pow: '^2', fact: 'abs(', pi: 'e' }
+        : { ln: 'ln(', log: 'log(', sqrt: 'sqrt(', pow: '^', fact: '!', pi: 'π' };
+
+      const token = trigMap[fnKey] || otherMap[fnKey];
+      if (token) {
+        state.expression += token;
+        if (state.isShift) state.isShift = false;
+        if (state.isHyp && ['sin', 'cos', 'tan'].includes(fnKey)) state.isHyp = false;
+        updateShiftUI();
+        updateDisplay();
+      }
+    }
+
+    function commitEvaluation() {
+      if (!state.expression.trim()) return;
+      try {
+        const result = evaluateExpression(state.expression);
+        state.history.unshift({ expr: state.expression, result });
+        if (state.history.length > 30) state.history.pop();
+        renderHistory();
+
+        state.lastAnswer = result;
+        resultDisplay.textContent = formatNumber(result);
+        resultDisplay.classList.remove('text-rose-400');
+        resultDisplay.classList.add('text-white');
+        livePreviewTag.classList.remove('opacity-0');
+        state.justEvaluated = true;
+      } catch (err) {
+        resultDisplay.textContent = err.message || 'Error';
+        resultDisplay.classList.remove('text-white');
+        resultDisplay.classList.add('text-rose-400');
+        livePreviewTag.classList.add('opacity-0');
+      }
+    }
+
+    function handleAction(action) {
+      switch (action) {
+        case 'clear':
+          state.expression = '';
+          state.justEvaluated = false;
+          state.isFractionView = false;
+          resultDisplay.classList.remove('text-rose-400');
+          resultDisplay.classList.add('text-white');
+          updateDisplay();
+          break;
+
+        case 'backspace': {
+          if (state.justEvaluated) state.justEvaluated = false;
+          const tokenRegex = /(asinh\(|acosh\(|atanh\(|sinh\(|cosh\(|tanh\(|asin\(|acos\(|atan\(|pow10\(|cbrt\(|sqrt\(|sin\(|cos\(|tan\(|exp\(|abs\(|ln\(|log\(|nCr\(|nPr\(|×10\^|Ans)$/;
+          if (tokenRegex.test(state.expression)) {
+            state.expression = state.expression.replace(tokenRegex, '');
+          } else {
+            state.expression = state.expression.slice(0, -1);
+          }
+          updateDisplay();
+          break;
+        }
+
+        case 'ans':
+          appendToken('Ans');
+          break;
+
+        case 'equals':
+          commitEvaluation();
+          break;
+
+        case 'mc':
+          state.memory = 0;
+          state.hasMemory = false;
+          memBadge.classList.add('hidden');
+          showToast('Memory cleared');
+          break;
+
+        case 'mr':
+          if (state.hasMemory) appendToken(String(state.memory));
+          break;
+
+        case 'm+': {
+          try {
+            const currentVal = state.expression ? evaluateExpression(state.expression) : state.lastAnswer;
+            state.memory += currentVal;
+            state.hasMemory = true;
+            memBadge.classList.remove('hidden');
+            memBadge.textContent = `M = ${formatNumber(state.memory)}`;
+            showToast(`Memory: ${formatNumber(state.memory)}`);
+          } catch {
+            showToast('Invalid value for memory');
+          }
+          break;
+        }
+      }
+    }
+
+    // --- Event Listeners ---
+    document.querySelectorAll('[data-token]').forEach((btn) => {
+      btn.addEventListener('click', () => appendToken(btn.dataset.token));
+    });
+
+    document.querySelectorAll('[data-fn]').forEach((btn) => {
+      btn.addEventListener('click', () => handleFunctionKey(btn.dataset.fn));
+    });
+
+    document.querySelectorAll('[data-action]').forEach((btn) => {
+      btn.addEventListener('click', () => handleAction(btn.dataset.action));
+    });
+
+    degBtn.addEventListener('click', () => {
+      state.angleMode = 'DEG';
+      degBtn.className = 'rounded-lg bg-emerald-500 px-2.5 py-1 font-bold text-zinc-950 transition';
+      radBtn.className = 'rounded-lg px-2.5 py-1 font-semibold text-zinc-400 transition hover:text-white';
+      updateShiftUI();
+      updateDisplay();
+    });
+
+    radBtn.addEventListener('click', () => {
+      state.angleMode = 'RAD';
+      radBtn.className = 'rounded-lg bg-emerald-500 px-2.5 py-1 font-bold text-zinc-950 transition';
+      degBtn.className = 'rounded-lg px-2.5 py-1 font-semibold text-zinc-400 transition hover:text-white';
+      updateShiftUI();
+      updateDisplay();
+    });
+
+    hypBtn.addEventListener('click', () => {
+      state.isHyp = !state.isHyp;
+      updateShiftUI();
+    });
+
+    shiftBtn.addEventListener('click', () => {
+      state.isShift = !state.isShift;
+      updateShiftUI();
+    });
+
+    sdToggleBtn.addEventListener('click', () => {
+      state.isFractionView = !state.isFractionView;
+      updateDisplay();
+      showToast(state.isFractionView ? 'Fraction View (S⇔D)' : 'Decimal View');
+    });
+
+    document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+      state.history = [];
+      renderHistory();
+    });
+
+    document.getElementById('copyResultBtn').addEventListener('click', async () => {
+      const text = resultDisplay.textContent.replace(/,/g, '');
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast(`Copied ${text}`);
+      } catch {
+        showToast('Copy failed');
+      }
+    });
+
+    // --- Keyboard Support ---
+    document.addEventListener('keydown', (e) => {
+      if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+      const key = e.key;
+      if (/^[0-9.()%]$/.test(key)) { e.preventDefault(); appendToken(key); }
+      else if (key === '+') { e.preventDefault(); appendToken('+'); }
+      else if (key === '-') { e.preventDefault(); appendToken('-'); }
+      else if (key === '*') { e.preventDefault(); appendToken('×'); }
+      else if (key === '/') { e.preventDefault(); appendToken('÷'); }
+      else if (key === '^') { e.preventDefault(); appendToken('^'); }
+      else if (key === '!') { e.preventDefault(); appendToken('!'); }
+      else if (key === 'Enter' || key === '=') { e.preventDefault(); commitEvaluation(); }
+      else if (key === 'Backspace') { e.preventDefault(); handleAction('backspace'); }
+      else if (key === 'Escape') { e.preventDefault(); handleAction('clear'); }
+      else if (key.toLowerCase() === 's') { e.preventDefault(); handleFunctionKey('sin'); }
+      else if (key.toLowerCase() === 'c') { e.preventDefault(); handleFunctionKey('cos'); }
+      else if (key.toLowerCase() === 't') { e.preventDefault(); handleFunctionKey('tan'); }
+      else if (key.toLowerCase() === 'l') { e.preventDefault(); handleFunctionKey('log'); }
+      else if (key.toLowerCase() === 'p') { e.preventDefault(); appendToken('π'); }
+    });
+
+    // =========================================================================
+    // ENGINEERING MODES SWITCHER
+    // =========================================================================
+    const appModeBtns = document.querySelectorAll('.app-mode-btn');
+    const modeViews = {
+      calc: document.getElementById('view-calc'),
+      eqn: document.getElementById('view-eqn'),
+      complex: document.getElementById('view-complex'),
+      matrix: document.getElementById('view-matrix'),
+      vector: document.getElementById('view-vector'),
+      base: document.getElementById('view-base'),
+      calculus: document.getElementById('view-calculus'),
+      stat: document.getElementById('view-stat')
+    };
+
+    function switchAppMode(mode) {
+      Object.entries(modeViews).forEach(([k, el]) => el.classList.toggle('hidden', k !== mode));
+      appModeBtns.forEach((btn) => {
+        const active = btn.dataset.appmode === mode;
+        btn.className = active
+          ? 'app-mode-btn rounded-xl border border-emerald-400 bg-emerald-500/15 py-1.5 font-mono-calc text-[11px] font-bold text-emerald-300 transition'
+          : 'app-mode-btn rounded-xl border border-white/10 bg-white/5 py-1.5 font-mono-calc text-[11px] font-semibold text-zinc-300 transition hover:border-white/25 hover:text-white';
+      });
+      modeIndicator.textContent = `${state.angleMode} · MODE: ${mode.toUpperCase()}`;
+    }
+
+    appModeBtns.forEach((btn) => btn.addEventListener('click', () => switchAppMode(btn.dataset.appmode)));
+
+    // --- MODE 2: EQUATION SOLVER ---
+    let currentEqnType = 'sim2';
+    const eqnInputsContainer = document.getElementById('eqnInputsContainer');
+    const eqnResultBox = document.getElementById('eqnResultBox');
+
+    function renderEqnInputs() {
+      if (currentEqnType === 'sim2') {
+        eqnInputsContainer.innerHTML = `
+          <p class="mb-3 text-[11px] text-zinc-400">System: <span class="text-white">a₁x + b₁y = c₁</span> | <span class="text-white">a₂x + b₂y = c₂</span></p>
+          <div class="space-y-2.5">
+            <div class="grid grid-cols-3 gap-2">
+              <label><span class="text-[10px] text-sky-300">a₁</span><input id="eq_a1" type="number" step="any" value="2" class="mt-0.5 w-full rounded-lg border border-white/15 bg-zinc-900 px-2 py-1.5 text-white outline-none focus:border-emerald-400" /></label>
+              <label><span class="text-[10px] text-sky-300">b₁</span><input id="eq_b1" type="number" step="any" value="3" class="mt-0.5 w-full rounded-lg border border-white/15 bg-zinc-900 px-2 py-1.5 text-white outline-none focus:border-emerald-400" /></label>
+              <label><span class="text-[10px] text-emerald-300">c₁</span><input id="eq_c1" type="number" step="any" value="8" class="mt-0.5 w-full rounded-lg border border-white/15 bg-zinc-900 px-2 py-1.5 text-white outline-none focus:border-emerald-400" /></label>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <label><span class="text-[10px] text-sky-300">a₂</span><input id="eq_a2" type="number" step="any" value="5" class="mt-0.5 w-full rounded-lg border border-white/15 bg-zinc-900 px-2 py-1.5 text-white outline-none focus:border-emerald-400" /></label>
+              <label><span class="text-[10px] text-sky-300">b₂</span><input id="eq_b2" type="number" step="any" value="-1" class="mt-0.5 w-full rounded-lg border border-white/15 bg-zinc-900 px-2 py-1.5 text-white outline-none focus:border-emerald-400" /></label>
+              <label><span class="text-[10px] text-emerald-300">c₂</span><input id="eq_c2" type="number" step="any" value="3" class="mt-0.5 w-full rounded-lg border border-white/15 bg-zinc-900 px-2 py-1.5 text-white outline-none focus:border-emerald-400" /></label>
+            </div>
+          </div>`;
+      } else if (currentEqnType === 'sim3') {
+        eqnInputsContainer.innerHTML = `
+          <p class="mb-3 text-[11px] text-zinc-400">System: <span class="text-white">aₙx + bₙy + cₙz = dₙ</span></p>
+          <div class="space-y-2">
+            ${[[1,2,1,-1,8],[2,-3,-1,2,-11],[3,-2,1,2,-3]].map(([r,a,b,c,d]) => `
+              <div class="grid grid-cols-4 gap-1.5">
+                <label><span class="text-[10px] text-sky-300">a${r}</span><input id="eq3_a${r}" type="number" step="any" value="${a}" class="mt-0.5 w-full rounded-lg border border-white/15 bg-zinc-900 px-2 py-1 text-white outline-none focus:border-emerald-400" /></label>
+                <label><span class="text-[10px] text-sky-300">b${r}</span><input id="eq3_b${r}" type="number" step="any" value="${b}" class="mt-0.5 w-full rounded-lg border border-white/15 bg-zinc-900 px-2 py-1 text-white outline-none focus:border-emerald-400" /></label>
+                <label><span class="text-[10px] text-sky-300">c${r}</span><input id="eq3_c${r}" type="number" step="any" value="${c}" class="mt-0.5 w-full rounded-lg border border-white/15 bg-zinc-900 px-2 py-1 text-white outline-none focus:border-emerald-400" /></label>
+                <label><span class="text-[10px] text-emerald-300">d${r}</span><input id="eq3_d${r}" type="number" step="any" value="${d}" class="mt-0.5 w-full rounded-lg border border-white/15 bg-zinc-900 px-2 py-1 text-white outline-none focus:border-emerald-400" /></label>
+              </div>`).join('')}
+          </div>`;
+      } else if (currentEqnType === 'quad') {
+        eqnInputsContainer.innerHTML = `
+          <p class="mb-3 text-[11px] text-zinc-400">Quadratic: <span class="text-white">ax² + bx + c = 0</span></p>
+          <div class="grid grid-cols-3 gap-2.5">
+            <label><span class="text-[10px] text-sky-300">a</span><input id="qd_a" type="number" step="any" value="1" class="mt-0.5 w-full rounded-lg border border-white/15 bg-zinc-900 px-2.5 py-1.5 text-white outline-none focus:border-emerald-400" /></label>
+            <label><span class="text-[10px] text-sky-300">b</span><input id="qd_b" type="number" step="any" value="-5" class="mt-0.5 w-full rounded-lg border border-white/15 bg-zinc-900 px-2.5 py-1.5 text-white outline-none focus:border-emerald-400" /></label>
+            <label><span class="text-[10px] text-emerald-300">c</span><input id="qd_c" type="number" step="any" value="6" class="mt-0.5 w-full rounded-lg border border-white/15 bg-zinc-900 px-2.5 py-1.5 text-white outline-none focus:border-emerald-400" /></label>
+          </div>`;
+      } else {
+        eqnInputsContainer.innerHTML = `
+          <p class="mb-3 text-[11px] text-zinc-400">Cubic: <span class="text-white">ax³ + bx² + cx + d = 0</span></p>
+          <div class="grid grid-cols-4 gap-2">
+            <label><span class="text-[10px] text-sky-300">a</span><input id="cb_a" type="number" step="any" value="1" class="mt-0.5 w-full rounded-lg border border-white/15 bg-zinc-900 px-2 py-1.5 text-white outline-none focus:border-emerald-400" /></label>
+            <label><span class="text-[10px] text-sky-300">b</span><input id="cb_b" type="number" step="any" value="-6" class="mt-0.5 w-full rounded-lg border border-white/15 bg-zinc-900 px-2 py-1.5 text-white outline-none focus:border-emerald-400" /></label>
+            <label><span class="text-[10px] text-sky-300">c</span><input id="cb_c" type="number" step="any" value="11" class="mt-0.5 w-full rounded-lg border border-white/15 bg-zinc-900 px-2 py-1.5 text-white outline-none focus:border-emerald-400" /></label>
+            <label><span class="text-[10px] text-emerald-300">d</span><input id="cb_d" type="number" step="any" value="-6" class="mt-0.5 w-full rounded-lg border border-white/15 bg-zinc-900 px-2 py-1.5 text-white outline-none focus:border-emerald-400" /></label>
+          </div>`;
+      }
+    }
+
+    document.querySelectorAll('.eqn-type-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        currentEqnType = btn.dataset.eqntype;
+        document.querySelectorAll('.eqn-type-btn').forEach((b) => {
+          b.className = b.dataset.eqntype === currentEqnType
+            ? 'eqn-type-btn rounded-lg bg-emerald-500 px-2.5 py-1 font-bold text-zinc-950'
+            : 'eqn-type-btn rounded-lg bg-white/5 px-2.5 py-1 text-zinc-300 hover:bg-white/10';
+        });
+        renderEqnInputs();
+      });
+    });
+
+    document.getElementById('clearEqnBtn').addEventListener('click', () => {
+      eqnInputsContainer.querySelectorAll('input').forEach((inp) => { inp.value = '0'; });
+    });
+
+    function solve3x3Linear(M, R) {
+      const det = (m) =>
+        m[0][0]*(m[1][1]*m[2][2]-m[1][2]*m[2][1]) -
+        m[0][1]*(m[1][0]*m[2][2]-m[1][2]*m[2][0]) +
+        m[0][2]*(m[1][0]*m[2][1]-m[1][1]*m[2][0]);
+      const D = det(M);
+      if (Math.abs(D) < 1e-12) return null;
+      const replaceCol = (colIdx) => M.map((row, rIdx) => row.map((v, cIdx) => (cIdx === colIdx ? R[rIdx] : v)));
+      return [cleanNum(det(replaceCol(0))/D), cleanNum(det(replaceCol(1))/D), cleanNum(det(replaceCol(2))/D)];
+    }
+
+    document.getElementById('solveEqnBtn').addEventListener('click', () => {
+      const val = (id) => parseFloat(document.getElementById(id).value) || 0;
+      if (currentEqnType === 'sim2') {
+        const a1=val('eq_a1'), b1=val('eq_b1'), c1=val('eq_c1'), a2=val('eq_a2'), b2=val('eq_b2'), c2=val('eq_c2');
+        const D = a1*b2 - a2*b1;
+        if (Math.abs(D) < 1e-12) { eqnResultBox.innerHTML = `<span class="font-bold text-rose-400">No Unique Solution (D = 0)</span>`; resultDisplay.textContent = 'No Solution'; return; }
+        const x = cleanNum((c1*b2 - c2*b1)/D), y = cleanNum((a1*c2 - a2*c1)/D);
+        expressionDisplay.textContent = `2x2 Linear System`;
+        resultDisplay.textContent = `x=${x}, y=${y}`;
+        eqnResultBox.innerHTML = `<div class="grid grid-cols-2 gap-3 text-sm"><div>x = <span class="font-bold text-emerald-300">${x}</span></div><div>y = <span class="font-bold text-sky-300">${y}</span></div></div>`;
+      } else if (currentEqnType === 'sim3') {
+        const sol = solve3x3Linear([[val('eq3_a1'),val('eq3_b1'),val('eq3_c1')],[val('eq3_a2'),val('eq3_b2'),val('eq3_c2')],[val('eq3_a3'),val('eq3_b3'),val('eq3_c3')]], [val('eq3_d1'),val('eq3_d2'),val('eq3_d3')]);
+        if (!sol) { eqnResultBox.innerHTML = `<span class="font-bold text-rose-400">No Unique Solution</span>`; resultDisplay.textContent = 'No Solution'; return; }
+        const [x,y,z] = sol;
+        expressionDisplay.textContent = `3x3 Linear System`;
+        resultDisplay.textContent = `x=${x}, y=${y}, z=${z}`;
+        eqnResultBox.innerHTML = `<div class="grid grid-cols-3 gap-2 text-sm"><div>x=<span class="font-bold text-emerald-300">${x}</span></div><div>y=<span class="font-bold text-sky-300">${y}</span></div><div>z=<span class="font-bold text-amber-300">${z}</span></div></div>`;
+      } else if (currentEqnType === 'quad') {
+        const a=val('qd_a'), b=val('qd_b'), c=val('qd_c');
+        if (Math.abs(a) < 1e-12) { eqnResultBox.innerHTML = `<span class="text-rose-400">a cannot be 0.</span>`; return; }
+        const disc = b*b - 4*a*c, vx = cleanNum(-b/(2*a)), vy = cleanNum(a*vx*vx + b*vx + c);
+        expressionDisplay.textContent = `${a}x² + (${b})x + (${c}) = 0`;
+        if (disc >= 0) {
+          const x1 = cleanNum((-b + Math.sqrt(disc))/(2*a)), x2 = cleanNum((-b - Math.sqrt(disc))/(2*a));
+          resultDisplay.textContent = `x₁=${x1}, x₂=${x2}`;
+          eqnResultBox.innerHTML = `<div class="space-y-1 text-sm"><div>x₁ = <span class="font-bold text-emerald-300">${x1}</span> | x₂ = <span class="font-bold text-sky-300">${x2}</span></div><div class="text-xs text-zinc-400">Vertex: (${vx}, ${vy}) · Δ = ${cleanNum(disc)}</div></div>`;
+        } else {
+          const re = cleanNum(-b/(2*a)), im = cleanNum(Math.sqrt(-disc)/(2*a));
+          resultDisplay.textContent = `${re} ± ${im}i`;
+          eqnResultBox.innerHTML = `<div class="space-y-1 text-sm"><div>Roots: <span class="font-bold text-amber-300">${re} ± ${im}i</span></div><div class="text-xs text-zinc-400">Vertex: (${vx}, ${vy}) · Δ = ${cleanNum(disc)}</div></div>`;
+        }
+      } else {
+        const a=val('cb_a'), b=val('cb_b'), c=val('cb_c'), d=val('cb_d');
+        if (Math.abs(a) < 1e-12) { eqnResultBox.innerHTML = `<span class="text-rose-400">a cannot be 0.</span>`; return; }
+        const A=b/a, B=c/a, C=d/a, p=B-(A*A)/3, q=(2*A*A*A)/27-(A*B)/3+C, disc=(q*q)/4+(p*p*p)/27;
+        expressionDisplay.textContent = `${a}x³ + (${b})x² + (${c})x + (${d}) = 0`;
+        if (disc > 1e-12) {
+          const u=Math.cbrt(-q/2+Math.sqrt(disc)), v=Math.cbrt(-q/2-Math.sqrt(disc));
+          const x1=cleanNum(u+v-A/3), re=cleanNum(-(u+v)/2-A/3), im=cleanNum((Math.sqrt(3)/2)*Math.abs(u-v));
+          resultDisplay.textContent = `x₁=${x1}, ${re}±${im}i`;
+          eqnResultBox.innerHTML = `<div class="text-sm"><div>x₁ = <span class="font-bold text-emerald-300">${x1}</span></div><div>x₂,₃ = <span class="font-bold text-amber-300">${re} ± ${im}i</span></div></div>`;
+        } else {
+          const r=Math.sqrt(Math.max(0,-(p*p*p)/27)), phi=r===0?0:Math.acos(Math.max(-1,Math.min(1,-q/(2*r)))), t=2*Math.cbrt(r);
+          const x1=cleanNum(t*Math.cos(phi/3)-A/3), x2=cleanNum(t*Math.cos((phi+2*Math.PI)/3)-A/3), x3=cleanNum(t*Math.cos((phi+4*Math.PI)/3)-A/3);
+          resultDisplay.textContent = `${x1}, ${x2}, ${x3}`;
+          eqnResultBox.innerHTML = `<div class="grid grid-cols-3 gap-2 text-sm"><div>x₁=<span class="font-bold text-emerald-300">${x1}</span></div><div>x₂=<span class="font-bold text-sky-300">${x2}</span></div><div>x₃=<span class="font-bold text-amber-300">${x3}</span></div></div>`;
+        }
+      }
+    });
+
+    // --- MODE 3: COMPLEX NUMBERS ---
+    function formatComplex(re, im) {
+      const r = cleanNum(re), i = cleanNum(im);
+      return `${r} ${i >= 0 ? '+' : '−'} ${Math.abs(i)}i`;
+    }
+
+    document.querySelectorAll('.cmplx-op-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const a=parseFloat(document.getElementById('c1Re').value)||0, b=parseFloat(document.getElementById('c1Im').value)||0;
+        const c=parseFloat(document.getElementById('c2Re').value)||0, d=parseFloat(document.getElementById('c2Im').value)||0;
+        const op = btn.dataset.cmplx;
+        let re=0, im=0, label='';
+        if (op==='add') { re=a+c; im=b+d; label='Z₁ + Z₂'; }
+        if (op==='sub') { re=a-c; im=b-d; label='Z₁ − Z₂'; }
+        if (op==='mul') { re=a*c-b*d; im=a*d+b*c; label='Z₁ × Z₂'; }
+        if (op==='div') { const dn=c*c+d*d; if(!dn){resultDisplay.textContent='Div by 0';return;} re=(a*c+b*d)/dn; im=(b*c-a*d)/dn; label='Z₁ ÷ Z₂'; }
+        if (op==='polar1') { re=a; im=b; label='Z₁ Polar'; }
+        if (op==='conj1') { re=a; im=-b; label='Conj(Z₁)'; }
+        if (op==='inv1') { const dn=a*a+b*b; if(!dn){resultDisplay.textContent='Div by 0';return;} re=a/dn; im=-b/dn; label='1 / Z₁'; }
+        if (op==='sq1') { re=a*a-b*b; im=2*a*b; label='Z₁²'; }
+        const mag = cleanNum(Math.hypot(re, im)), ang = cleanNum(fromRadians(Math.atan2(im, re)));
+        const rectStr = formatComplex(re, im), polarStr = `${mag} ∠ ${ang}${state.angleMode==='DEG'?'°':' rad'}`;
+        expressionDisplay.textContent = label;
+        resultDisplay.textContent = op==='polar1' ? polarStr : rectStr;
+        document.getElementById('complexResultBox').innerHTML = `<div class="space-y-1 text-sm"><div>Rect: <span class="font-bold text-emerald-300">${rectStr}</span></div><div>Polar: <span class="font-bold text-sky-300">${polarStr}</span></div></div>`;
+      });
+    });
+
+    // --- MODE 4: MATRIX CALCULATOR ---
+    let matDim = 2;
+    function renderMatrixInputs() {
+      ['A', 'B'].forEach((name) => {
+        const container = document.getElementById(`mat${name}Grid`);
+        container.style.gridTemplateColumns = `repeat(${matDim}, minmax(0, 1fr))`;
+        let html = '';
+        for (let r = 0; r < matDim; r++) {
+          for (let c = 0; c < matDim; c++) {
+            const defVal = name === 'A' ? (r === c ? 2 : 1) : (r === c ? 1 : 0);
+            html += `<input id="m${name}_${r}_${c}" type="number" step="any" value="${defVal}" class="w-full rounded-lg border border-white/15 bg-zinc-900 px-1.5 py-1.5 text-center text-white outline-none focus:border-emerald-400" />`;
+          }
+        }
+        container.innerHTML = html;
+      });
+    }
+
+    document.querySelectorAll('.mat-dim-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        matDim = parseInt(btn.dataset.matdim, 10);
+        document.querySelectorAll('.mat-dim-btn').forEach((b) => {
+          b.className = parseInt(b.dataset.matdim, 10) === matDim
+            ? 'mat-dim-btn rounded-lg bg-emerald-500 px-3 py-1 font-bold text-zinc-950'
+            : 'mat-dim-btn rounded-lg bg-white/5 px-3 py-1 text-zinc-300 hover:bg-white/10';
+        });
+        renderMatrixInputs();
+      });
+    });
+
+    function readMat(name) {
+      const M = [];
+      for (let r=0; r<matDim; r++) {
+        const row = [];
+        for (let c=0; c<matDim; c++) row.push(parseFloat(document.getElementById(`m${name}_${r}_${c}`).value)||0);
+        M.push(row);
+      }
+      return M;
+    }
+
+    function matDet(M) {
+      if (M.length === 2) return cleanNum(M[0][0]*M[1][1] - M[0][1]*M[1][0]);
+      return cleanNum(M[0][0]*(M[1][1]*M[2][2]-M[1][2]*M[2][1]) - M[0][1]*(M[1][0]*M[2][2]-M[1][2]*M[2][0]) + M[0][2]*(M[1][0]*M[2][1]-M[1][1]*M[2][0]));
+    }
+
+    function matInv(M) {
+      const d = matDet(M);
+      if (Math.abs(d) < 1e-12) return null;
+      if (M.length === 2) return [[cleanNum(M[1][1]/d), cleanNum(-M[0][1]/d)], [cleanNum(-M[1][0]/d), cleanNum(M[0][0]/d)]];
+      const adj = Array.from({length:3}, () => Array(3).fill(0));
+      for (let r=0; r<3; r++) for (let c=0; c<3; c++) {
+        const sub = M.filter((_,ri)=>ri!==r).map(row=>row.filter((_,ci)=>ci!==c));
+        adj[c][r] = cleanNum((((r+c)%2===0?1:-1)*(sub[0][0]*sub[1][1]-sub[0][1]*sub[1][0]))/d);
+      }
+      return adj;
+    }
+
+    function formatMatHTML(M) {
+      return `<table class="mx-auto border-collapse text-center"><tbody>${M.map(row => `<tr>${row.map(v => `<td class="border border-white/10 px-3 py-1.5 font-bold text-emerald-300">${cleanNum(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+    }
+
+    document.querySelectorAll('.mat-op-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const A=readMat('A'), B=readMat('B'), op=btn.dataset.matop, box=document.getElementById('matrixResultBox');
+        if (op==='detA'||op==='detB') { const d=matDet(op==='detA'?A:B); expressionDisplay.textContent=op==='detA'?'Det([A])':'Det([B])'; resultDisplay.textContent=String(d); box.innerHTML=`<div class="text-center text-sm font-bold text-emerald-300">${expressionDisplay.textContent} = ${d}</div>`; }
+        else if (op==='invA'||op==='invB') { const inv=matInv(op==='invA'?A:B); expressionDisplay.textContent=op==='invA'?'Inv([A])':'Inv([B])'; if(!inv){resultDisplay.textContent='Singular';box.innerHTML=`<div class="text-center text-rose-400">Singular Matrix (Det = 0)</div>`;return;} resultDisplay.textContent='Inverse Computed'; box.innerHTML=formatMatHTML(inv); }
+        else if (op==='transA') { expressionDisplay.textContent='Transpose([A])'; resultDisplay.textContent='Transpose Computed'; box.innerHTML=formatMatHTML(A[0].map((_,c)=>A.map(r=>r[c]))); }
+        else if (op==='add'||op==='sub') { const s=op==='add'?1:-1; expressionDisplay.textContent=op==='add'?'[A] + [B]':'[A] − [B]'; resultDisplay.textContent='Matrix Computed'; box.innerHTML=formatMatHTML(A.map((row,r)=>row.map((v,c)=>v+s*B[r][c]))); }
+        else if (op==='mul') { expressionDisplay.textContent='[A] × [B]'; resultDisplay.textContent='Product Computed'; box.innerHTML=formatMatHTML(Array.from({length:matDim},(_,r)=>Array.from({length:matDim},(_,c)=>A[r].reduce((acc,_,k)=>acc+A[r][k]*B[k][c],0)))); }
+      });
+    });
+
+    // --- MODE 5: 3D VECTORS ---
+    document.querySelectorAll('.vct-op-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const ax=parseFloat(document.getElementById('vaX').value)||0, ay=parseFloat(document.getElementById('vaY').value)||0, az=parseFloat(document.getElementById('vaZ').value)||0;
+        const bx=parseFloat(document.getElementById('vbX').value)||0, by=parseFloat(document.getElementById('vbY').value)||0, bz=parseFloat(document.getElementById('vbZ').value)||0;
+        const op=btn.dataset.vctop, box=document.getElementById('vectorResultBox');
+        if (op==='dot') { const d=cleanNum(ax*bx+ay*by+az*bz); expressionDisplay.textContent='VctA · VctB'; resultDisplay.textContent=String(d); box.innerHTML=`<span class="text-sm font-bold text-emerald-300">Dot Product = ${d}</span>`; }
+        else if (op==='cross') { const cx=cleanNum(ay*bz-az*by), cy=cleanNum(az*bx-ax*bz), cz=cleanNum(ax*by-ay*bx); expressionDisplay.textContent='VctA × VctB'; resultDisplay.textContent=`[${cx}, ${cy}, ${cz}]`; box.innerHTML=`<span class="text-sm font-bold text-sky-300">${cx}î + (${cy})ĵ + (${cz})k̂</span>`; }
+        else if (op==='angle') { const mA=Math.hypot(ax,ay,az), mB=Math.hypot(bx,by,bz); if(!mA||!mB){resultDisplay.textContent='Zero Vector';return;} const ang=cleanNum(fromRadians(Math.acos(Math.max(-1,Math.min(1,(ax*bx+ay*by+az*bz)/(mA*mB)))))); expressionDisplay.textContent='Angle(A,B)'; resultDisplay.textContent=`${ang}${state.angleMode==='DEG'?'°':' rad'}`; box.innerHTML=`<span class="text-sm font-bold text-amber-300">θ = ${resultDisplay.textContent}</span>`; }
+        else if (op==='magA') { const m=cleanNum(Math.hypot(ax,ay,az)); expressionDisplay.textContent='|VctA|'; resultDisplay.textContent=String(m); box.innerHTML=`<span class="text-sm font-bold text-emerald-300">|VctA| = ${m}</span>`; }
+        else if (op==='unitA') { const m=Math.hypot(ax,ay,az); if(!m){resultDisplay.textContent='Zero Vector';return;} const ux=cleanNum(ax/m), uy=cleanNum(ay/m), uz=cleanNum(az/m); expressionDisplay.textContent='Unit(A)'; resultDisplay.textContent=`[${ux}, ${uy}, ${uz}]`; box.innerHTML=`<span class="text-sm font-bold text-sky-300">û = ${ux}î + (${uy})ĵ + (${uz})k̂</span>`; }
+        else if (op==='add') { const sx=cleanNum(ax+bx), sy=cleanNum(ay+by), sz=cleanNum(az+bz); expressionDisplay.textContent='VctA + VctB'; resultDisplay.textContent=`[${sx}, ${sy}, ${sz}]`; box.innerHTML=`<span class="text-sm font-bold text-emerald-300">${sx}î + (${sy})ĵ + (${sz})k̂</span>`; }
+      });
+    });
+
+    // --- MODE 6: BASE-N ---
+    const baseInputRadix = document.getElementById('baseInputRadix');
+    const baseInputVal = document.getElementById('baseInputVal');
+
+    function updateBaseConversions() {
+      const radix = parseInt(baseInputRadix.value, 10);
+      const parsed = parseInt(baseInputVal.value.trim(), radix);
+      if (Number.isNaN(parsed)) {
+        ['outDec','outHex','outBin','outOct'].forEach(id => document.getElementById(id).textContent = 'Invalid');
+        return;
+      }
+      const u32 = parsed >>> 0;
+      document.getElementById('outDec').textContent = String(parsed);
+      document.getElementById('outHex').textContent = u32.toString(16).toUpperCase();
+      document.getElementById('outBin').textContent = u32.toString(2).replace(/\B(?=(\d{4})+(?!\d))/g, ' ');
+      document.getElementById('outOct').textContent = u32.toString(8);
+      resultDisplay.textContent = String(parsed);
+    }
+
+    baseInputRadix.addEventListener('change', updateBaseConversions);
+    baseInputVal.addEventListener('input', updateBaseConversions);
+
+    document.querySelectorAll('.bit-op-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const radix = parseInt(baseInputRadix.value, 10);
+        let n = parseInt(baseInputVal.value.trim(), radix);
+        if (Number.isNaN(n)) return;
+        const op = btn.dataset.bitop;
+        if (op==='not') n=~n;
+        if (op==='shl') n=n<<1;
+        if (op==='shr') n=n>>1;
+        if (op==='neg') n=-n;
+        baseInputVal.value = (radix===10 ? n : (n>>>0)).toString(radix).toUpperCase();
+        updateBaseConversions();
+      });
+    });
+
+    // --- MODE 7: NUMERICAL CALCULUS ---
+    document.querySelectorAll('.calc-op-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const expr = document.getElementById('calcExpr').value.trim();
+        const a = parseFloat(document.getElementById('calcA').value) || 0;
+        const b = parseFloat(document.getElementById('calcB').value) || 0;
+        const x0 = parseFloat(document.getElementById('calcX0').value) || 0;
+        const op = btn.dataset.calcop;
+        const box = document.getElementById('calculusResultBox');
+
+        try {
+          if (op === 'deriv') {
+            const h = 1e-5;
+            const d = cleanNum((evaluateExpression(expr, x0 + h) - evaluateExpression(expr, x0 - h)) / (2 * h));
+            expressionDisplay.textContent = `d/dx (${expr}) at x=${x0}`;
+            resultDisplay.textContent = String(d);
+            box.innerHTML = `<span class="text-sm font-bold text-sky-300">f'(${x0}) = ${d}</span>`;
+          } else if (op === 'integ') {
+            // Composite Simpson's Rule (N = 1000)
+            const N = 1000;
+            const h = (b - a) / N;
+            let sum = evaluateExpression(expr, a) + evaluateExpression(expr, b);
+            for (let i = 1; i < N; i++) {
+              sum += (i % 2 === 0 ? 2 : 4) * evaluateExpression(expr, a + i * h);
+            }
+            const res = cleanNum((h / 3) * sum);
+            expressionDisplay.textContent = `∫[${a},${b}] (${expr}) dx`;
+            resultDisplay.textContent = String(res);
+            box.innerHTML = `<span class="text-sm font-bold text-emerald-300">∫ f(x)dx = ${res}</span>`;
+          } else if (op === 'sum') {
+            const start = Math.round(a), end = Math.round(b);
+            if (Math.abs(end - start) > 10000) throw new Error('Range too large');
+            let total = 0;
+            const step = start <= end ? 1 : -1;
+            for (let k = start; step > 0 ? k <= end : k >= end; k += step) {
+              total += evaluateExpression(expr, k);
+            }
+            const res = cleanNum(total);
+            expressionDisplay.textContent = `Σ[${start}..${end}] (${expr})`;
+            resultDisplay.textContent = String(res);
+            box.innerHTML = `<span class="text-sm font-bold text-amber-300">Σ = ${res}</span>`;
+          }
+        } catch (err) {
+          resultDisplay.textContent = err.message || 'Error';
+          box.innerHTML = `<span class="text-rose-400">Error: ${err.message}</span>`;
+        }
+      });
+    });
+
+    // --- MODE 8: 1-VARIABLE STATISTICS ---
+    document.getElementById('computeStatBtn').addEventListener('click', () => {
+      const raw = document.getElementById('statInput').value;
+      const nums = raw.split(/[\s,]+/).map(Number).filter((n) => Number.isFinite(n));
+      const box = document.getElementById('statResultBox');
+
+      if (nums.length === 0) {
+        box.innerHTML = `<span class="text-rose-400">Enter at least one valid number.</span>`;
+        return;
+      }
+
+      const n = nums.length;
+      const sum = nums.reduce((a, b) => a + b, 0);
+      const mean = sum / n;
+      const sorted = [...nums].sort((a, b) => a - b);
+      const median = n % 2 === 0 ? (sorted[n/2 - 1] + sorted[n/2]) / 2 : sorted[Math.floor(n/2)];
+      const sqDiff = nums.reduce((acc, v) => acc + Math.pow(v - mean, 2), 0);
+      const popVar = sqDiff / n;
+      const popStd = Math.sqrt(popVar);
+      const sampStd = n > 1 ? Math.sqrt(sqDiff / (n - 1)) : 0;
+
+      expressionDisplay.textContent = `1-Var Stats (n = ${n})`;
+      resultDisplay.textContent = `x̄ = ${cleanNum(mean)}`;
+      box.innerHTML = `
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <div>Count (n): <span class="font-bold text-white">${n}</span></div>
+          <div>Sum (Σx): <span class="font-bold text-white">${cleanNum(sum)}</span></div>
+          <div>Mean (x̄): <span class="font-bold text-emerald-300">${cleanNum(mean)}</span></div>
+          <div>Median: <span class="font-bold text-sky-300">${cleanNum(median)}</span></div>
+          <div>Pop σ: <span class="font-bold text-amber-300">${cleanNum(popStd)}</span></div>
+          <div>Sample s: <span class="font-bold text-amber-300">${cleanNum(sampStd)}</span></div>
+          <div>Variance (σ²): <span class="font-bold text-zinc-200">${cleanNum(popVar)}</span></div>
+          <div>Min / Max: <span class="font-bold text-zinc-200">${sorted[0]} / ${sorted[n-1]}</span></div>
+        </div>
+      `;
+    });
+
+    // Initialize
+    renderEqnInputs();
+    renderMatrixInputs();
+    updateBaseConversions();
+    updateShiftUI();
+    updateDisplay();
+  </script>
+</body>
+</html>
