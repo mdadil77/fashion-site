@@ -98,14 +98,14 @@
       </div>
     </div>
 
-    <!-- PANEL B: Custom Voice Recorder -->
+    <!-- PANEL B: Custom Voice Recorder (5 Seconds) -->
     <div id="voicePanel" class="hidden rounded-2xl border border-purple-500/30 bg-purple-500/5 p-4 space-y-3">
       <div class="flex items-center justify-between">
         <div>
-          <h3 class="font-mono-ui text-xs font-bold text-purple-300">RECORD YOUR VOICE PRANK (MAX 2.5s)</h3>
+          <h3 class="font-mono-ui text-xs font-bold text-purple-300">RECORD YOUR VOICE PRANK (MAX 5s)</h3>
           <p class="text-[11px] text-zinc-400">Plays on loop at 300% amplified loudness when opened.</p>
         </div>
-        <span id="recTimer" class="font-mono-ui text-xs font-bold text-zinc-300">0.0s / 2.5s</span>
+        <span id="recTimer" class="font-mono-ui text-xs font-bold text-zinc-300">0.0s / 5.0s</span>
       </div>
 
       <div class="h-2 w-full overflow-hidden rounded-full bg-white/10">
@@ -213,19 +213,19 @@
           <span>SPEED: <strong id="speedLabel" class="text-sky-300">1.00x</strong></span>
           <span>PADDLE: <strong id="paddleSpeedLabel" class="text-amber-300">0 taps/s</strong></span>
         </div>
-        <p class="text-[10px] text-zinc-400 text-center">TAP FAST AS U CAN &amp; lower the sound — stop TAPPING and it shoots right back up! (Never stops 😈)</p>
+        <p class="text-[10px] text-zinc-400 text-center">Paddle fast to slow &amp; lower the sound — stop paddling and it shoots right back up! (Never stops 😈)</p>
       </div>
 
       <!-- The Paddle Bar Button -->
       <button id="paddleBtn" type="button" class="w-full select-none rounded-2xl border-2 border-amber-400 bg-amber-500/20 py-5 font-mono-ui text-sm font-extrabold text-amber-300 active:scale-95 transition">
-        🚣 TAP FAST TO SLOW &amp; LOWER!
+        🚣 PADDLE FAST TO SLOW &amp; LOWER!
       </button>
 
-      <div class="flex justify-between items-center pt-2 border-t border-white/15">
+      <div class="flex justify-between items-center pt-2 border-t border-white/10">
         <button id="stopPreviewBtn" type="button" class="text-[11px] font-mono-ui text-zinc-500 hover:text-white">
           ← Make Your Own Prank
         </button>
-        <span class="font-mono-ui text-[20px] text-zinc-600">PRANK.QR</span>
+        <span class="font-mono-ui text-[10px] text-zinc-600">PRANK.QR</span>
       </div>
     </section>
   </main>
@@ -270,7 +270,6 @@
       if (!audioCtx) {
         audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 
-        // Dynamics limiter so stacked harmonics stay punchy without clipping
         const compressor = audioCtx.createDynamicsCompressor();
         compressor.threshold.value = -10;
         compressor.knee.value = 12;
@@ -281,7 +280,6 @@
         masterGain = audioCtx.createGain();
         masterGain.gain.value = 1.0;
 
-        // Feedback delay echo bus for room/hallway realism
         const delay = audioCtx.createDelay();
         delay.delayTime.value = 0.11;
         const feedback = audioCtx.createGain();
@@ -299,7 +297,6 @@
         masterGain.connect(compressor);
         compressor.connect(audioCtx.destination);
 
-        // Pre-generate 2-second organic noise buffer for breath/scream turbulence
         const sr = audioCtx.sampleRate;
         noiseBuffer = audioCtx.createBuffer(1, sr * 2, sr);
         const data = noiseBuffer.getChannelData(0);
@@ -327,7 +324,6 @@
       osc.stop(audioCtx.currentTime + 0.1);
     }
 
-    // Helper: Formant-filtered vocal syllable with breath layer
     function playVocalSyllable({ start, dur, fStart, fEnd, formants, breathGain = 0.18, gain = 0.85, wave = 'sawtooth', wet = 0.35 }) {
       const osc = audioCtx.createOscillator();
       const subOsc = audioCtx.createOscillator();
@@ -344,7 +340,6 @@
       env.gain.linearRampToValueAtTime(gain, start + Math.min(0.022, dur * 0.2));
       env.gain.exponentialRampToValueAtTime(0.001, start + dur);
 
-      // Parallel vocal tract formant filters
       formants.forEach(([freq, q, weight]) => {
         const bp = audioCtx.createBiquadFilter();
         bp.type = 'bandpass';
@@ -358,7 +353,6 @@
         fGain.connect(env);
       });
 
-      // Breathy aspiration noise layer ("H" attack)
       if (noiseBuffer && breathGain > 0) {
         const noise = audioCtx.createBufferSource();
         noise.buffer = noiseBuffer;
@@ -393,10 +387,9 @@
     function triggerSoundBurst(type, rate = 1.0) {
       if (!audioCtx || !masterGain) return;
       const now = audioCtx.currentTime;
-      const sp = 1 / rate; // Stretch timing when user paddles fast
+      const sp = 1 / rate;
 
       if (type === 'laughfit') {
-        // Deep male chest laughter fit: "HA-HA-HA-ha-ha-ha" + gasp
         const syllables = [
           [0.00, 0.14, 152, 128, 0.95],
           [0.15, 0.14, 148, 124, 0.95],
@@ -417,7 +410,6 @@
             wet: 0.35
           });
         });
-        // Gasp inhale at end of fit
         if (noiseBuffer) {
           const gasp = audioCtx.createBufferSource();
           gasp.buffer = noiseBuffer;
@@ -433,7 +425,6 @@
           gasp.start(now + 0.87 * sp, 0.2, 0.15 * sp);
         }
       } else if (type === 'goofy') {
-        // Multi-formant cartoon "a-HYUK-hyuk-hyuk-HYUK"
         const hops = [
           [0.00, 0.11, 310, 460, 0.75],
           [0.12, 0.15, 390, 690, 0.95],
@@ -454,7 +445,6 @@
           });
         });
       } else if (type === 'scream') {
-        // Blood-curdling multi-oscillator horror scream with vocal fry LFO + shriek noise
         const dur = 1.05 * sp;
         const freqs = [560 * rate, 573 * rate, 845 * rate];
         const lfo = audioCtx.createOscillator();
@@ -487,7 +477,6 @@
           osc.stop(now + dur + 0.02);
         });
 
-        // High-frequency breath shriek turbulence
         if (noiseBuffer) {
           const shriekNoise = audioCtx.createBufferSource();
           shriekNoise.buffer = noiseBuffer;
@@ -513,7 +502,6 @@
         lfo.start(now);
         lfo.stop(now + dur + 0.02);
       } else if (type === 'cackle') {
-        // Evil witch/villain cackle: "MWA-HA-HA-HA-ha-ha"
         const steps = [
           [0.00, 0.16, 360, 310, 0.95],
           [0.17, 0.14, 340, 290, 0.92],
@@ -601,7 +589,7 @@
       });
     });
 
-    // --- Custom Voice Recording (Up to 2.5s, encoded into URL hash) ---
+    // --- Custom Voice Recording (Up to 5.0s, encoded into URL hash) ---
     const recordBtn = document.getElementById('recordBtn');
     const playRecBtn = document.getElementById('playRecBtn');
     const recTimer = document.getElementById('recTimer');
@@ -630,7 +618,7 @@
       src.playbackRate.value = rate;
 
       const boostGain = audioCtx.createGain();
-      boostGain.gain.value = gainBoost; // 280%-300% loudness boost
+      boostGain.gain.value = gainBoost;
       src.connect(boostGain);
       boostGain.connect(masterGain);
       src.start();
@@ -656,8 +644,8 @@
         ];
         customMime = mimeOptions.find((m) => MediaRecorder.isTypeSupported(m)) || '';
         const recorderOpts = customMime
-          ? { mimeType: customMime, audioBitsPerSecond: 6500 }
-          : { audioBitsPerSecond: 6500 };
+          ? { mimeType: customMime, audioBitsPerSecond: 5000 }
+          : { audioBitsPerSecond: 5000 };
 
         recordedChunks = [];
         mediaRecorder = new MediaRecorder(stream, recorderOpts);
@@ -691,17 +679,19 @@
         };
 
         isRecording = true;
+        recTimer.textContent = '0.0s / 5.0s';
+        recProgress.style.width = '0%';
         mediaRecorder.start();
         recordBtn.textContent = '■ STOP RECORDING';
         recordBtn.className = 'flex-1 animate-pulse rounded-xl bg-amber-500 py-2.5 font-mono-ui text-xs font-bold text-zinc-950';
-        recStatus.textContent = 'Recording... speak or laugh into your mic!';
+        recStatus.textContent = 'Recording (up to 5s)... speak or laugh into your mic!';
         recStatus.className = 'text-[11px] font-semibold text-rose-400';
 
         let elapsed = 0;
-        const maxMs = 2500;
+        const maxMs = 5000;
         recInterval = setInterval(() => {
           elapsed += 100;
-          recTimer.textContent = `${(elapsed / 1000).toFixed(1)}s / 2.5s`;
+          recTimer.textContent = `${(elapsed / 1000).toFixed(1)}s / 5.0s`;
           recProgress.style.width = `${Math.min(100, (elapsed / maxMs) * 100)}%`;
           if (elapsed >= maxMs && mediaRecorder.state === 'recording') {
             mediaRecorder.stop();
@@ -743,7 +733,7 @@
 
     document.getElementById('generateBtn').addEventListener('click', () => {
       if (activeTab === 'voice' && !customBase64) {
-        recStatus.textContent = 'Record a short voice clip first, or switch to Laughs & Screams!';
+        recStatus.textContent = 'Record a voice clip first, or switch to Laughs & Screams!';
         recStatus.className = 'text-[11px] font-bold text-amber-300';
         return;
       }
@@ -763,10 +753,9 @@
           correctLevel: QRCode.CorrectLevel.L
         });
       } catch {
-        // Fallback if a browser recorded an extra-large audio clip
         const fallbackUrl = `${window.location.origin + window.location.pathname}?prank=laughfit&delay=${delaySlider.value}&title=${encodeURIComponent(document.getElementById('baitInput').value.trim() || 'Secret Voice Note')}`;
         new QRCode(qrBox, { text: fallbackUrl, width: 190, height: 190, correctLevel: QRCode.CorrectLevel.L });
-        qrWarning.textContent = 'Voice clip is too long for a QR image — share the COPY link above for your voice, or record under 1.5s for QR!';
+        qrWarning.textContent = '5s clip is too dense for a single QR image — share the COPY link above (supports full 5s!), or record ~2.5s for a QR code.';
         qrWarning.classList.remove('hidden');
       }
 
@@ -869,21 +858,18 @@
         runLoop();
       }
 
-      // Continuous loop: creeps volume & speed back to 100% / 1.00x whenever paddling slows down
       volumeLoop = setInterval(() => {
         if (!isBlasting) return;
         const now = Date.now();
         paddleTimestamps = paddleTimestamps.filter((t) => now - t < 1000);
         const tapsPerSec = paddleTimestamps.length;
 
-        // Faster paddling drags playback speed down toward 0.78x; stopping restores 1.00x
         const targetSpeed = Math.max(0.78, 1.0 - tapsPerSec * 0.025);
         playbackSpeed += (targetSpeed - playbackSpeed) * 0.25;
         if (customSourceNode) {
           try { customSourceNode.playbackRate.value = playbackSpeed; } catch {}
         }
 
-        // Volume creeps right back up to 100%
         currentVol = Math.min(1.0, currentVol + 0.022);
         masterGain.gain.value = currentVol;
         updateBlastUI(tapsPerSec);
@@ -898,7 +884,6 @@
       document.getElementById('paddleSpeedLabel').textContent = `${tapsPerSec} taps/s`;
     }
 
-    // Paddle Button: Instant response on touch & mouse; reduces volume slightly, never stops
     document.getElementById('paddleBtn').addEventListener('pointerdown', (e) => {
       e.preventDefault();
       if (!isBlasting) return;
