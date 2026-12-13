@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PRANK.QR // Sound Trap Studio</title>
+  <title>PRANK.QR // Voice &amp; Sound Trap Studio</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
@@ -13,17 +13,17 @@
       font-family: 'Inter', sans-serif;
       background: #07090f;
       background-image:
-        radial-gradient(circle at 20% 20%, rgba(244, 63, 94, 0.12), transparent 40%),
-        radial-gradient(circle at 80% 80%, rgba(168, 85, 247, 0.12), transparent 45%);
+        radial-gradient(circle at 20% 20%, rgba(244, 63, 94, 0.13), transparent 40%),
+        radial-gradient(circle at 80% 80%, rgba(168, 85, 247, 0.13), transparent 45%);
       color: #f4f4f5;
       min-height: 100vh;
     }
     .font-mono-ui { font-family: 'JetBrains Mono', monospace; }
     .glass {
-      background: rgba(15, 19, 30, 0.88);
+      background: rgba(15, 19, 30, 0.9);
       backdrop-filter: blur(18px);
       border: 1px solid rgba(255, 255, 255, 0.09);
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
     }
     @keyframes shake {
       0%, 100% { transform: translate(0, 0) rotate(0deg); }
@@ -32,60 +32,95 @@
       60% { transform: translate(-3px, -2px) rotate(-0.5deg); }
       80% { transform: translate(3px, 2px) rotate(0.5deg); }
     }
-    .shaking { animation: shake 0.18s infinite; }
+    .shaking { animation: shake 0.16s infinite; }
     #qrcode img, #qrcode canvas { margin: 0 auto; border-radius: 12px; }
   </style>
 </head>
 <body class="flex min-h-screen items-center justify-center p-4">
 
   <!-- ==================== CREATOR MODE ==================== -->
-  <main id="creatorView" class="glass w-full max-w-2xl rounded-3xl p-5 sm:p-7 space-y-6">
+  <main id="creatorView" class="glass w-full max-w-2xl rounded-3xl p-5 sm:p-7 space-y-5">
     <header class="flex items-center justify-between gap-3">
       <div class="flex items-center gap-3">
         <a href="index.html" class="rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 font-mono-ui text-xs text-zinc-300 hover:border-rose-400/50 hover:text-rose-300">← Back</a>
         <div>
           <h1 class="font-mono-ui text-base font-bold text-white">PRANK<span class="text-rose-500">.QR</span></h1>
-          <p class="text-xs text-zinc-400">Create a delayed loud-sound QR trap</p>
+          <p class="text-xs text-zinc-400">Multi-layered laughs, screams &amp; voice traps</p>
         </div>
       </div>
-      <span class="rounded-full border border-rose-500/30 bg-rose-500/10 px-3 py-1 font-mono-ui text-[11px] font-bold text-rose-400">FUN TOOL</span>
+      <span class="rounded-full border border-rose-500/30 bg-rose-500/10 px-3 py-1 font-mono-ui text-[11px] font-bold text-rose-400">PRO AUDIO</span>
     </header>
 
-    <!-- Sound Selector -->
-    <div>
-      <label class="mb-2 block font-mono-ui text-xs font-bold uppercase tracking-wider text-zinc-400">1. Choose Prank Sound</label>
+    <!-- Mode Tabs: Built-in FX vs Record Voice -->
+    <div class="grid grid-cols-2 gap-2 rounded-2xl border border-white/10 bg-black/40 p-1.5 font-mono-ui text-xs">
+      <button id="tabFxBtn" type="button" class="rounded-xl bg-rose-500 py-2 font-bold text-white transition">
+        🎭 Laughs &amp; Screams
+      </button>
+      <button id="tabVoiceBtn" type="button" class="rounded-xl py-2 font-semibold text-zinc-400 transition hover:text-white">
+        🎙️ Record Own Voice
+      </button>
+    </div>
+
+    <!-- PANEL A: Multi-Layered Sound Selector -->
+    <div id="fxPanel">
+      <label class="mb-2 block font-mono-ui text-xs font-bold uppercase tracking-wider text-zinc-400">1. Choose Multi-Layered Sound (Tap to test)</label>
       <div id="soundGrid" class="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        <button data-sound="goofy" class="sound-btn rounded-xl border border-rose-500 bg-rose-500/15 p-3 text-left transition">
-          <div class="text-lg">🤪</div>
-          <div class="text-xs font-bold text-white">Goofy Laugh</div>
-          <div class="text-[10px] text-zinc-400">Hyuk-hyuk chaos</div>
-        </button>
-        <button data-sound="laughfit" class="sound-btn rounded-xl border border-white/10 bg-white/5 p-3 text-left transition hover:border-white/25">
+        <button data-sound="laughfit" class="sound-btn rounded-xl border border-rose-500 bg-rose-500/15 p-3 text-left transition">
           <div class="text-lg">😂</div>
           <div class="text-xs font-bold text-white">Male Laugh Fit</div>
-          <div class="text-[10px] text-zinc-400">Unstoppable HA-HA</div>
+          <div class="text-[10px] text-zinc-400">Chest HA-HA-HA + gasp</div>
+        </button>
+        <button data-sound="goofy" class="sound-btn rounded-xl border border-white/10 bg-white/5 p-3 text-left transition hover:border-white/25">
+          <div class="text-lg">🤪</div>
+          <div class="text-xs font-bold text-white">Goofy Laugh</div>
+          <div class="text-[10px] text-zinc-400">A-hyuk-hyuk vocal bounce</div>
+        </button>
+        <button data-sound="scream" class="sound-btn rounded-xl border border-white/10 bg-white/5 p-3 text-left transition hover:border-white/25">
+          <div class="text-lg">😱</div>
+          <div class="text-xs font-bold text-white">Horror Scream</div>
+          <div class="text-[10px] text-zinc-400">Echoing shriek + breath</div>
+        </button>
+        <button data-sound="cackle" class="sound-btn rounded-xl border border-white/10 bg-white/5 p-3 text-left transition hover:border-white/25">
+          <div class="text-lg">🧙</div>
+          <div class="text-xs font-bold text-white">Villain Cackle</div>
+          <div class="text-[10px] text-zinc-400">Maniacal MWA-HA-HA</div>
         </button>
         <button data-sound="airhorn" class="sound-btn rounded-xl border border-white/10 bg-white/5 p-3 text-left transition hover:border-white/25">
           <div class="text-lg">📢</div>
           <div class="text-xs font-bold text-white">Mega Airhorn</div>
-          <div class="text-[10px] text-zinc-400">Loud stadium blast</div>
+          <div class="text-[10px] text-zinc-400">5-horn stadium blast</div>
         </button>
         <button data-sound="siren" class="sound-btn rounded-xl border border-white/10 bg-white/5 p-3 text-left transition hover:border-white/25">
           <div class="text-lg">🚨</div>
-          <div class="text-xs font-bold text-white">Police Siren</div>
-          <div class="text-[10px] text-zinc-400">Full alert wail</div>
-        </button>
-        <button data-sound="alarm" class="sound-btn rounded-xl border border-white/10 bg-white/5 p-3 text-left transition hover:border-white/25">
-          <div class="text-lg">⏰</div>
-          <div class="text-xs font-bold text-white">Chaos Alarm</div>
-          <div class="text-[10px] text-zinc-400">Piercing dual-tone</div>
-        </button>
-        <button data-sound="fart" class="sound-btn rounded-xl border border-white/10 bg-white/5 p-3 text-left transition hover:border-white/25">
-          <div class="text-lg">💨</div>
-          <div class="text-xs font-bold text-white">Mega Bass Rip</div>
-          <div class="text-[10px] text-zinc-400">Echoing bass prank</div>
+          <div class="text-xs font-bold text-white">Purge Siren</div>
+          <div class="text-[10px] text-zinc-400">Dual wail + sub-bass</div>
         </button>
       </div>
+    </div>
+
+    <!-- PANEL B: Custom Voice Recorder -->
+    <div id="voicePanel" class="hidden rounded-2xl border border-purple-500/30 bg-purple-500/5 p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="font-mono-ui text-xs font-bold text-purple-300">RECORD YOUR VOICE PRANK (MAX 2.5s)</h3>
+          <p class="text-[11px] text-zinc-400">Plays on loop at 300% amplified loudness when opened.</p>
+        </div>
+        <span id="recTimer" class="font-mono-ui text-xs font-bold text-zinc-300">0.0s / 2.5s</span>
+      </div>
+
+      <div class="h-2 w-full overflow-hidden rounded-full bg-white/10">
+        <div id="recProgress" class="h-full w-0 bg-rose-500 transition-all duration-75"></div>
+      </div>
+
+      <div class="flex flex-wrap gap-2">
+        <button id="recordBtn" type="button" class="flex-1 rounded-xl bg-rose-600 py-2.5 font-mono-ui text-xs font-bold text-white hover:bg-rose-500">
+          ● START RECORDING
+        </button>
+        <button id="playRecBtn" type="button" disabled class="rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 font-mono-ui text-xs font-semibold text-zinc-400 disabled:opacity-40 hover:text-white">
+          ▶ Test Clip
+        </button>
+      </div>
+      <p id="recStatus" class="text-[11px] text-zinc-400">Tap Start Recording and shout, laugh, or say something funny!</p>
     </div>
 
     <!-- Delay & Bait Text -->
@@ -96,7 +131,7 @@
           <span id="delayLabel" class="font-bold text-rose-400">4 sec</span>
         </div>
         <input id="delaySlider" type="range" min="3" max="5" step="1" value="4" class="w-full accent-rose-500" />
-        <p class="mt-1 text-[10px] text-zinc-500">Gives them 3–5s to crank their volume up.</p>
+        <p class="mt-1 text-[10px] text-zinc-500">Gives them 3–5s to turn their volume up.</p>
       </div>
 
       <div class="rounded-2xl border border-white/10 bg-black/30 p-3.5">
@@ -117,13 +152,15 @@
     </div>
 
     <!-- QR Code Output -->
-    <div id="qrResult" class="hidden rounded-2xl border border-white/10 bg-black/40 p-5 text-center space-y-4">
+    <div id="qrResult" class="hidden rounded-2xl border border-white/10 bg-black/40 p-5 text-center space-y-3.5">
       <div id="qrcode" class="inline-block rounded-2xl bg-white p-3"></div>
+      <p id="qrWarning" class="hidden text-[11px] font-medium text-amber-300"></p>
       <div class="flex items-center gap-2">
         <input id="shareLink" type="text" readonly class="w-full rounded-lg border border-white/10 bg-zinc-900 px-3 py-2 font-mono-ui text-[11px] text-zinc-300 outline-none" />
         <button id="copyLinkBtn" type="button" class="rounded-lg bg-emerald-500 px-3 py-2 font-mono-ui text-xs font-bold text-zinc-950 hover:bg-emerald-400">COPY</button>
+        <button id="downloadQrBtn" type="button" class="rounded-lg border border-white/15 bg-white/10 px-3 py-2 font-mono-ui text-xs font-bold text-white hover:bg-white/20">PNG</button>
       </div>
-      <p class="text-[11px] text-zinc-400">Send this QR or link to your friend. Once they tap Play, the trap starts!</p>
+      <p class="text-[11px] text-zinc-400">Send this QR or link to your friend. Once they tap Listen, the trap begins!</p>
     </div>
   </main>
 
@@ -135,9 +172,9 @@
         🎙️
       </div>
       <div>
-        <span class="rounded-full bg-emerald-500/15 px-2.5 py-0.5 font-mono-ui text-[10px] font-bold text-emerald-300">ENCRYPTED AUDIO</span>
+        <span class="rounded-full bg-emerald-500/15 px-2.5 py-0.5 font-mono-ui text-[10px] font-bold text-emerald-300">ENCRYPTED VOICE NOTE</span>
         <h2 id="victimTitle" class="mt-2 text-lg font-bold text-white">Secret Voice Note (Quiet Audio)</h2>
-        <p class="mt-1 text-xs text-zinc-400">Recorded at low mic volume. Turn your volume UP 🔊 to hear clearly.</p>
+        <p class="mt-1 text-xs text-zinc-400">Recorded at low mic gain. Turn your volume UP 🔊 to hear clearly.</p>
       </div>
 
       <button id="startBaitBtn" type="button" class="w-full rounded-2xl bg-emerald-500 py-3.5 font-mono-ui text-sm font-bold text-zinc-950 shadow-lg shadow-emerald-500/25 hover:bg-emerald-400">
@@ -148,23 +185,23 @@
     <!-- Stage 2: Fake Quiet Loading (3-5s) -->
     <section id="loadingStage" class="hidden glass rounded-3xl p-6 text-center space-y-4">
       <div class="mx-auto h-12 w-12 animate-spin rounded-full border-4 border-emerald-500/20 border-t-emerald-400"></div>
-      <h2 class="text-base font-bold text-white">Playing quiet audio...</h2>
-      <p class="text-xs text-amber-300 font-semibold">🔊 Can't hear it? Turn your volume all the way UP!</p>
+      <h2 class="text-base font-bold text-white">Playing low-volume audio...</h2>
+      <p class="text-xs font-semibold text-amber-300">🔊 Can't hear it? Turn your volume all the way UP!</p>
       <div class="h-2 w-full overflow-hidden rounded-full bg-white/10">
         <div id="baitProgress" class="h-full w-0 bg-emerald-400 transition-all duration-100"></div>
       </div>
     </section>
 
     <!-- Stage 3: PRANK BLAST + PADDLE BAR -->
-    <section id="blastStage" class="hidden glass rounded-3xl border-rose-500/50 p-6 text-center space-y-5">
-      <div id="blastEmoji" class="text-6xl">🤪</div>
+    <section id="blastStage" class="hidden glass rounded-3xl border-rose-500/50 p-6 text-center space-y-4">
+      <div id="blastEmoji" class="text-6xl">😂</div>
       <div>
         <h2 class="font-mono-ui text-2xl font-extrabold text-rose-400">YOU GOT PRANKED!</h2>
-        <p id="blastSoundName" class="mt-1 text-xs text-zinc-300">Playing: Goofy Laugh</p>
+        <p id="blastSoundName" class="mt-1 text-xs text-zinc-300">Playing: Male Laugh Fit</p>
       </div>
 
-      <!-- Live Volume Meter -->
-      <div class="rounded-2xl border border-white/10 bg-black/50 p-4 text-left space-y-2">
+      <!-- Live Volume & Speed Meter -->
+      <div class="rounded-2xl border border-white/10 bg-black/50 p-4 text-left space-y-2.5">
         <div class="flex justify-between font-mono-ui text-xs">
           <span class="text-zinc-400">PRANK VOLUME</span>
           <span id="volPercent" class="font-bold text-rose-400">100%</span>
@@ -172,12 +209,16 @@
         <div class="h-4 w-full overflow-hidden rounded-full bg-zinc-800 p-0.5">
           <div id="volBar" class="h-full rounded-full bg-gradient-to-r from-amber-400 via-rose-500 to-red-600 transition-all duration-75" style="width: 100%;"></div>
         </div>
-        <p class="text-[10px] text-zinc-400 text-center">Paddle fast to lower volume — stop paddling and it shoots right back up! (Never mutes 😈)</p>
+        <div class="flex justify-between font-mono-ui text-[11px] text-zinc-400">
+          <span>SPEED: <strong id="speedLabel" class="text-sky-300">1.00x</strong></span>
+          <span>PADDLE: <strong id="paddleSpeedLabel" class="text-amber-300">0 taps/s</strong></span>
+        </div>
+        <p class="text-[10px] text-zinc-400 text-center">Paddle fast to slow &amp; lower the sound — stop paddling and it shoots right back up! (Never stops 😈)</p>
       </div>
 
       <!-- The Paddle Bar Button -->
       <button id="paddleBtn" type="button" class="w-full select-none rounded-2xl border-2 border-amber-400 bg-amber-500/20 py-5 font-mono-ui text-sm font-extrabold text-amber-300 active:scale-95 transition">
-        🚣 PADDLE FAST TO LOWER VOLUME!
+        🚣 PADDLE FAST TO SLOW &amp; LOWER!
       </button>
 
       <div class="flex justify-between items-center pt-2 border-t border-white/10">
@@ -191,132 +232,360 @@
 
   <script>
     // --- State ---
-    let selectedSound = 'goofy';
+    let activeTab = 'fx'; // 'fx' | 'voice'
+    let selectedSound = 'laughfit';
     let audioCtx = null;
     let masterGain = null;
+    let reverbNode = null;
+    let noiseBuffer = null;
+
+    // Custom Voice Recording State
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let customBase64 = '';
+    let customMime = '';
+    let customAudioBuffer = null;
+    let customSourceNode = null;
+
+    // Blast & Paddle State
     let soundInterval = null;
     let volumeLoop = null;
-    let currentVol = 1.0; // 0.18 (min) to 1.0 (max)
+    let currentVol = 1.0;       // 0.15 (floor) to 1.0 (max)
+    let playbackSpeed = 1.0;    // 0.78 (slowed by fast paddling) to 1.0 (normal)
+    let paddleTimestamps = [];
     let isBlasting = false;
 
-    const soundNames = {
-      goofy: { name: 'Goofy Laugh', emoji: '🤪' },
-      laughfit: { name: 'Male Laughter Fit', emoji: '😂' },
-      airhorn: { name: 'Mega Airhorn', emoji: '📢' },
-      siren: { name: 'Police Siren', emoji: '🚨' },
-      alarm: { name: 'Chaos Alarm', emoji: '⏰' },
-      fart: { name: 'Mega Bass Rip', emoji: '💨' }
+    const soundMeta = {
+      laughfit: { name: 'Male Laughter Fit', emoji: '😂', interval: 1050 },
+      goofy:    { name: 'Goofy Cartoon Laugh', emoji: '🤪', interval: 850 },
+      scream:   { name: 'Horror Scream', emoji: '😱', interval: 1150 },
+      cackle:   { name: 'Evil Villain Cackle', emoji: '🧙', interval: 980 },
+      airhorn:  { name: 'Mega Airhorn', emoji: '📢', interval: 820 },
+      siren:    { name: 'Purge Siren', emoji: '🚨', interval: 950 },
+      custom:   { name: 'Secret Voice Recording', emoji: '🎙️', interval: 0 }
     };
 
-    // --- Web Audio Synthesizer (Zero External Files Needed) ---
+    // --- Web Audio Multi-Layered Engine ---
     function initAudio() {
       if (!audioCtx) {
         audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        // Dynamics limiter so stacked harmonics stay punchy without clipping
         const compressor = audioCtx.createDynamicsCompressor();
+        compressor.threshold.value = -10;
+        compressor.knee.value = 12;
+        compressor.ratio.value = 8;
+        compressor.attack.value = 0.003;
+        compressor.release.value = 0.15;
+
         masterGain = audioCtx.createGain();
         masterGain.gain.value = 1.0;
+
+        // Feedback delay echo bus for room/hallway realism
+        const delay = audioCtx.createDelay();
+        delay.delayTime.value = 0.11;
+        const feedback = audioCtx.createGain();
+        feedback.gain.value = 0.28;
+        const wetFilter = audioCtx.createBiquadFilter();
+        wetFilter.type = 'lowpass';
+        wetFilter.frequency.value = 2800;
+
+        delay.connect(wetFilter);
+        wetFilter.connect(feedback);
+        feedback.connect(delay);
+        wetFilter.connect(masterGain);
+        reverbNode = delay;
+
         masterGain.connect(compressor);
         compressor.connect(audioCtx.destination);
+
+        // Pre-generate 2-second organic noise buffer for breath/scream turbulence
+        const sr = audioCtx.sampleRate;
+        noiseBuffer = audioCtx.createBuffer(1, sr * 2, sr);
+        const data = noiseBuffer.getChannelData(0);
+        let b0 = 0, b1 = 0, b2 = 0;
+        for (let i = 0; i < data.length; i++) {
+          const white = Math.random() * 2 - 1;
+          b0 = 0.997 * b0 + white * 0.029;
+          b1 = 0.985 * b1 + white * 0.032;
+          b2 = 0.950 * b2 + white * 0.048;
+          data[i] = (b0 + b1 + b2 + white * 0.18) * 1.6;
+        }
       }
       if (audioCtx.state === 'suspended') audioCtx.resume();
     }
 
     function playQuietBaitTick() {
-      // Barely audible static pulse so they think the audio is just super quiet
       const osc = audioCtx.createOscillator();
       const g = audioCtx.createGain();
       osc.type = 'sine';
-      osc.frequency.value = 180;
-      g.gain.value = 0.008;
+      osc.frequency.value = 175;
+      g.gain.value = 0.007;
       osc.connect(g);
       g.connect(audioCtx.destination);
       osc.start();
-      osc.stop(audioCtx.currentTime + 0.12);
+      osc.stop(audioCtx.currentTime + 0.1);
     }
 
-    function triggerSoundBurst(type) {
+    // Helper: Formant-filtered vocal syllable with breath layer
+    function playVocalSyllable({ start, dur, fStart, fEnd, formants, breathGain = 0.18, gain = 0.85, wave = 'sawtooth', wet = 0.35 }) {
+      const osc = audioCtx.createOscillator();
+      const subOsc = audioCtx.createOscillator();
+      osc.type = wave;
+      subOsc.type = 'triangle';
+
+      osc.frequency.setValueAtTime(fStart, start);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(40, fEnd), start + dur);
+      subOsc.frequency.setValueAtTime(fStart * 0.5, start);
+      subOsc.frequency.exponentialRampToValueAtTime(Math.max(25, fEnd * 0.5), start + dur);
+
+      const env = audioCtx.createGain();
+      env.gain.setValueAtTime(0.001, start);
+      env.gain.linearRampToValueAtTime(gain, start + Math.min(0.022, dur * 0.2));
+      env.gain.exponentialRampToValueAtTime(0.001, start + dur);
+
+      // Parallel vocal tract formant filters
+      formants.forEach(([freq, q, weight]) => {
+        const bp = audioCtx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(freq, start);
+        bp.Q.value = q;
+        const fGain = audioCtx.createGain();
+        fGain.gain.value = weight;
+        osc.connect(bp);
+        subOsc.connect(bp);
+        bp.connect(fGain);
+        fGain.connect(env);
+      });
+
+      // Breathy aspiration noise layer ("H" attack)
+      if (noiseBuffer && breathGain > 0) {
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = noiseBuffer;
+        const nFilter = audioCtx.createBiquadFilter();
+        nFilter.type = 'bandpass';
+        nFilter.frequency.value = 1850;
+        nFilter.Q.value = 1.4;
+        const nEnv = audioCtx.createGain();
+        nEnv.gain.setValueAtTime(0.001, start);
+        nEnv.gain.linearRampToValueAtTime(breathGain, start + 0.015);
+        nEnv.gain.exponentialRampToValueAtTime(0.001, start + dur * 0.85);
+        noise.connect(nFilter);
+        nFilter.connect(nEnv);
+        nEnv.connect(masterGain);
+        noise.start(start, Math.random(), dur);
+      }
+
+      env.connect(masterGain);
+      if (reverbNode && wet > 0) {
+        const wetSend = audioCtx.createGain();
+        wetSend.gain.value = wet;
+        env.connect(wetSend);
+        wetSend.connect(reverbNode);
+      }
+
+      osc.start(start);
+      subOsc.start(start);
+      osc.stop(start + dur + 0.02);
+      subOsc.stop(start + dur + 0.02);
+    }
+
+    function triggerSoundBurst(type, rate = 1.0) {
       if (!audioCtx || !masterGain) return;
       const now = audioCtx.currentTime;
+      const sp = 1 / rate; // Stretch timing when user paddles fast
 
-      if (type === 'goofy') {
-        // Goofy cartoon "hyuk-hyuk-hyuk" pitch hops
-        [0, 0.16, 0.32, 0.52].forEach((offset, i) => {
-          const osc = audioCtx.createOscillator();
-          const g = audioCtx.createGain();
-          osc.type = 'sawtooth';
-          const base = i % 2 === 0 ? 420 : 540;
-          osc.frequency.setValueAtTime(base, now + offset);
-          osc.frequency.exponentialRampToValueAtTime(base * 1.6, now + offset + 0.06);
-          osc.frequency.exponentialRampToValueAtTime(base * 0.7, now + offset + 0.14);
-          g.gain.setValueAtTime(0.01, now + offset);
-          g.gain.linearRampToValueAtTime(0.9, now + offset + 0.02);
-          g.gain.exponentialRampToValueAtTime(0.01, now + offset + 0.14);
-          osc.connect(g); g.connect(masterGain);
-          osc.start(now + offset); osc.stop(now + offset + 0.15);
+      if (type === 'laughfit') {
+        // Deep male chest laughter fit: "HA-HA-HA-ha-ha-ha" + gasp
+        const syllables = [
+          [0.00, 0.14, 152, 128, 0.95],
+          [0.15, 0.14, 148, 124, 0.95],
+          [0.30, 0.14, 142, 118, 0.90],
+          [0.45, 0.13, 136, 112, 0.85],
+          [0.59, 0.13, 128, 106, 0.80],
+          [0.73, 0.13, 120, 100, 0.72]
+        ];
+        syllables.forEach(([off, dur, f1, f2, g]) => {
+          playVocalSyllable({
+            start: now + off * sp,
+            dur: dur * sp,
+            fStart: f1 * rate,
+            fEnd: f2 * rate,
+            formants: [[720, 4.5, 1.0], [1180, 5.5, 0.75], [2450, 7.0, 0.45]],
+            breathGain: 0.26,
+            gain: g,
+            wet: 0.35
+          });
         });
-      } else if (type === 'laughfit') {
-        // Deep male "HA-HA-HA-HA" burst
-        [0, 0.18, 0.36, 0.54, 0.72].forEach((offset, i) => {
+        // Gasp inhale at end of fit
+        if (noiseBuffer) {
+          const gasp = audioCtx.createBufferSource();
+          gasp.buffer = noiseBuffer;
+          const bp = audioCtx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.setValueAtTime(900, now + 0.87 * sp);
+          bp.frequency.linearRampToValueAtTime(1600, now + 0.99 * sp);
+          const gEnv = audioCtx.createGain();
+          gEnv.gain.setValueAtTime(0.001, now + 0.87 * sp);
+          gEnv.gain.linearRampToValueAtTime(0.28, now + 0.93 * sp);
+          gEnv.gain.exponentialRampToValueAtTime(0.001, now + 1.0 * sp);
+          gasp.connect(bp); bp.connect(gEnv); gEnv.connect(masterGain);
+          gasp.start(now + 0.87 * sp, 0.2, 0.15 * sp);
+        }
+      } else if (type === 'goofy') {
+        // Multi-formant cartoon "a-HYUK-hyuk-hyuk-HYUK"
+        const hops = [
+          [0.00, 0.11, 310, 460, 0.75],
+          [0.12, 0.15, 390, 690, 0.95],
+          [0.29, 0.14, 420, 580, 0.85],
+          [0.45, 0.14, 380, 540, 0.85],
+          [0.61, 0.18, 440, 740, 0.98]
+        ];
+        hops.forEach(([off, dur, f1, f2, g]) => {
+          playVocalSyllable({
+            start: now + off * sp,
+            dur: dur * sp,
+            fStart: f1 * rate,
+            fEnd: f2 * rate,
+            formants: [[540, 5.0, 1.0], [1620, 6.0, 0.85], [2700, 8.0, 0.4]],
+            breathGain: 0.15,
+            gain: g,
+            wet: 0.3
+          });
+        });
+      } else if (type === 'scream') {
+        // Blood-curdling multi-oscillator horror scream with vocal fry LFO + shriek noise
+        const dur = 1.05 * sp;
+        const freqs = [560 * rate, 573 * rate, 845 * rate];
+        const lfo = audioCtx.createOscillator();
+        const lfoGain = audioCtx.createGain();
+        lfo.frequency.value = 16;
+        lfoGain.gain.value = 28;
+        lfo.connect(lfoGain);
+
+        const screamBus = audioCtx.createGain();
+        screamBus.gain.setValueAtTime(0.001, now);
+        screamBus.gain.linearRampToValueAtTime(0.95, now + 0.06);
+        screamBus.gain.setValueAtTime(0.9, now + dur * 0.7);
+        screamBus.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+        freqs.forEach((baseF) => {
           const osc = audioCtx.createOscillator();
-          const filter = audioCtx.createBiquadFilter();
-          const g = audioCtx.createGain();
           osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(165 - i * 8, now + offset);
-          osc.frequency.exponentialRampToValueAtTime(110, now + offset + 0.15);
-          filter.type = 'bandpass';
-          filter.frequency.value = 750;
-          g.gain.setValueAtTime(0.01, now + offset);
-          g.gain.linearRampToValueAtTime(1.0, now + offset + 0.02);
-          g.gain.exponentialRampToValueAtTime(0.01, now + offset + 0.16);
-          osc.connect(filter); filter.connect(g); g.connect(masterGain);
-          osc.start(now + offset); osc.stop(now + offset + 0.17);
+          osc.frequency.setValueAtTime(baseF * 0.82, now);
+          osc.frequency.exponentialRampToValueAtTime(baseF * 1.25, now + dur * 0.35);
+          osc.frequency.exponentialRampToValueAtTime(baseF * 0.92, now + dur);
+          lfoGain.connect(osc.frequency);
+
+          const f1 = audioCtx.createBiquadFilter();
+          f1.type = 'peaking';
+          f1.frequency.value = 1950;
+          f1.gain.value = 12;
+          osc.connect(f1);
+          f1.connect(screamBus);
+          osc.start(now);
+          osc.stop(now + dur + 0.02);
+        });
+
+        // High-frequency breath shriek turbulence
+        if (noiseBuffer) {
+          const shriekNoise = audioCtx.createBufferSource();
+          shriekNoise.buffer = noiseBuffer;
+          const hp = audioCtx.createBiquadFilter();
+          hp.type = 'bandpass';
+          hp.frequency.value = 2600;
+          hp.Q.value = 2.2;
+          const nGain = audioCtx.createGain();
+          nGain.gain.value = 0.45;
+          shriekNoise.connect(hp);
+          hp.connect(nGain);
+          nGain.connect(screamBus);
+          shriekNoise.start(now, 0.1, dur);
+        }
+
+        screamBus.connect(masterGain);
+        if (reverbNode) {
+          const wet = audioCtx.createGain();
+          wet.gain.value = 0.5;
+          screamBus.connect(wet);
+          wet.connect(reverbNode);
+        }
+        lfo.start(now);
+        lfo.stop(now + dur + 0.02);
+      } else if (type === 'cackle') {
+        // Evil witch/villain cackle: "MWA-HA-HA-HA-ha-ha"
+        const steps = [
+          [0.00, 0.16, 360, 310, 0.95],
+          [0.17, 0.14, 340, 290, 0.92],
+          [0.32, 0.14, 310, 265, 0.88],
+          [0.47, 0.14, 280, 240, 0.84],
+          [0.62, 0.14, 250, 215, 0.78],
+          [0.77, 0.15, 225, 190, 0.72]
+        ];
+        steps.forEach(([off, dur, f1, f2, g]) => {
+          playVocalSyllable({
+            start: now + off * sp,
+            dur: dur * sp,
+            fStart: f1 * rate,
+            fEnd: f2 * rate,
+            formants: [[920, 6.0, 1.0], [2250, 7.5, 0.9], [3100, 8.0, 0.5]],
+            breathGain: 0.22,
+            gain: g,
+            wet: 0.45
+          });
         });
       } else if (type === 'airhorn') {
-        // Detuned stadium airhorn
-        [440, 446, 554, 659].forEach((freq) => {
+        [440, 445.5, 554.37, 659.25, 220].forEach((freq) => {
           const osc = audioCtx.createOscillator();
           const g = audioCtx.createGain();
           osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(freq, now);
-          g.gain.setValueAtTime(0.45, now);
-          g.gain.exponentialRampToValueAtTime(0.01, now + 0.75);
+          osc.frequency.setValueAtTime(freq * rate, now);
+          g.gain.setValueAtTime(0.42, now);
+          g.gain.exponentialRampToValueAtTime(0.01, now + 0.74 * sp);
           osc.connect(g); g.connect(masterGain);
-          osc.start(now); osc.stop(now + 0.76);
+          osc.start(now); osc.stop(now + 0.75 * sp);
         });
       } else if (type === 'siren') {
-        const osc = audioCtx.createOscillator();
-        const g = audioCtx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(600, now);
-        osc.frequency.linearRampToValueAtTime(1400, now + 0.45);
-        osc.frequency.linearRampToValueAtTime(600, now + 0.9);
-        g.gain.setValueAtTime(0.95, now);
-        osc.connect(g); g.connect(masterGain);
-        osc.start(now); osc.stop(now + 0.92);
-      } else if (type === 'alarm') {
-        [0, 0.2, 0.4, 0.6].forEach((offset, i) => {
+        [1, 1.015].forEach((det) => {
           const osc = audioCtx.createOscillator();
           const g = audioCtx.createGain();
-          osc.type = 'square';
-          osc.frequency.value = i % 2 === 0 ? 1100 : 880;
-          g.gain.value = 0.65;
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(540 * det * rate, now);
+          osc.frequency.linearRampToValueAtTime(1420 * det * rate, now + 0.44 * sp);
+          osc.frequency.linearRampToValueAtTime(540 * det * rate, now + 0.88 * sp);
+          g.gain.setValueAtTime(0.55, now);
           osc.connect(g); g.connect(masterGain);
-          osc.start(now + offset); osc.stop(now + offset + 0.18);
+          if (reverbNode) g.connect(reverbNode);
+          osc.start(now); osc.stop(now + 0.9 * sp);
         });
-      } else if (type === 'fart') {
-        const osc = audioCtx.createOscillator();
-        const g = audioCtx.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(95, now);
-        osc.frequency.exponentialRampToValueAtTime(42, now + 0.75);
-        g.gain.setValueAtTime(1.0, now);
-        g.gain.exponentialRampToValueAtTime(0.01, now + 0.8);
-        osc.connect(g); g.connect(masterGain);
-        osc.start(now); osc.stop(now + 0.82);
       }
     }
 
-    // --- Creator UI Logic ---
+    // --- Tab Switching ---
+    const tabFxBtn = document.getElementById('tabFxBtn');
+    const tabVoiceBtn = document.getElementById('tabVoiceBtn');
+    const fxPanel = document.getElementById('fxPanel');
+    const voicePanel = document.getElementById('voicePanel');
+
+    function switchTab(tab) {
+      activeTab = tab;
+      if (tab === 'fx') {
+        tabFxBtn.className = 'rounded-xl bg-rose-500 py-2 font-bold text-white transition';
+        tabVoiceBtn.className = 'rounded-xl py-2 font-semibold text-zinc-400 transition hover:text-white';
+        fxPanel.classList.remove('hidden');
+        voicePanel.classList.add('hidden');
+      } else {
+        tabVoiceBtn.className = 'rounded-xl bg-purple-600 py-2 font-bold text-white transition';
+        tabFxBtn.className = 'rounded-xl py-2 font-semibold text-zinc-400 transition hover:text-white';
+        voicePanel.classList.remove('hidden');
+        fxPanel.classList.add('hidden');
+      }
+    }
+
+    tabFxBtn.addEventListener('click', () => switchTab('fx'));
+    tabVoiceBtn.addEventListener('click', () => switchTab('voice'));
+
+    // --- Sound Selection ---
     document.querySelectorAll('.sound-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         selectedSound = btn.dataset.sound;
@@ -327,11 +596,130 @@
             : 'sound-btn rounded-xl border border-white/10 bg-white/5 p-3 text-left transition hover:border-white/25';
         });
         initAudio();
-        masterGain.gain.value = 0.4; // Gentle preview in creator mode
-        triggerSoundBurst(selectedSound);
+        masterGain.gain.value = 0.55;
+        triggerSoundBurst(selectedSound, 1.0);
       });
     });
 
+    // --- Custom Voice Recording (Up to 2.5s, encoded into URL hash) ---
+    const recordBtn = document.getElementById('recordBtn');
+    const playRecBtn = document.getElementById('playRecBtn');
+    const recTimer = document.getElementById('recTimer');
+    const recProgress = document.getElementById('recProgress');
+    const recStatus = document.getElementById('recStatus');
+    let isRecording = false;
+    let recInterval = null;
+
+    async function decodeBase64Audio(base64Str, mime) {
+      initAudio();
+      const binary = atob(base64Str);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      const blob = new Blob([bytes], { type: mime || 'audio/webm' });
+      const arrayBuf = await blob.arrayBuffer();
+      return await audioCtx.decodeAudioData(arrayBuf);
+    }
+
+    function playCustomBufferOnce(gainBoost = 2.8, rate = 1.0) {
+      if (!customAudioBuffer || !audioCtx || !masterGain) return;
+      if (customSourceNode) {
+        try { customSourceNode.stop(); } catch {}
+      }
+      const src = audioCtx.createBufferSource();
+      src.buffer = customAudioBuffer;
+      src.playbackRate.value = rate;
+
+      const boostGain = audioCtx.createGain();
+      boostGain.gain.value = gainBoost; // 280%-300% loudness boost
+      src.connect(boostGain);
+      boostGain.connect(masterGain);
+      src.start();
+      customSourceNode = src;
+    }
+
+    recordBtn.addEventListener('click', async () => {
+      if (isRecording && mediaRecorder) {
+        mediaRecorder.stop();
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true }
+        });
+
+        const mimeOptions = [
+          'audio/webm;codecs=opus',
+          'audio/ogg;codecs=opus',
+          'audio/mp4',
+          'audio/webm'
+        ];
+        customMime = mimeOptions.find((m) => MediaRecorder.isTypeSupported(m)) || '';
+        const recorderOpts = customMime
+          ? { mimeType: customMime, audioBitsPerSecond: 6500 }
+          : { audioBitsPerSecond: 6500 };
+
+        recordedChunks = [];
+        mediaRecorder = new MediaRecorder(stream, recorderOpts);
+
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+        };
+
+        mediaRecorder.onstop = async () => {
+          isRecording = false;
+          clearInterval(recInterval);
+          stream.getTracks().forEach((t) => t.stop());
+          recordBtn.textContent = '● RE-RECORD';
+          recordBtn.className = 'flex-1 rounded-xl bg-rose-600 py-2.5 font-mono-ui text-xs font-bold text-white hover:bg-rose-500';
+
+          const blob = new Blob(recordedChunks, { type: customMime || 'audio/webm' });
+          const reader = new FileReader();
+          reader.onloadend = async () => {
+            const dataUrl = reader.result;
+            customBase64 = dataUrl.split(',')[1] || '';
+            try {
+              customAudioBuffer = await decodeBase64Audio(customBase64, blob.type);
+              playRecBtn.disabled = false;
+              recStatus.textContent = `Voice clip ready (${customAudioBuffer.duration.toFixed(1)}s)! Tap Test Clip or Generate QR.`;
+              recStatus.className = 'text-[11px] font-semibold text-emerald-300';
+            } catch {
+              recStatus.textContent = 'Recording saved! Tap Generate QR & Link to test.';
+            }
+          };
+          reader.readAsDataURL(blob);
+        };
+
+        isRecording = true;
+        mediaRecorder.start();
+        recordBtn.textContent = '■ STOP RECORDING';
+        recordBtn.className = 'flex-1 animate-pulse rounded-xl bg-amber-500 py-2.5 font-mono-ui text-xs font-bold text-zinc-950';
+        recStatus.textContent = 'Recording... speak or laugh into your mic!';
+        recStatus.className = 'text-[11px] font-semibold text-rose-400';
+
+        let elapsed = 0;
+        const maxMs = 2500;
+        recInterval = setInterval(() => {
+          elapsed += 100;
+          recTimer.textContent = `${(elapsed / 1000).toFixed(1)}s / 2.5s`;
+          recProgress.style.width = `${Math.min(100, (elapsed / maxMs) * 100)}%`;
+          if (elapsed >= maxMs && mediaRecorder.state === 'recording') {
+            mediaRecorder.stop();
+          }
+        }, 100);
+      } catch {
+        recStatus.textContent = 'Microphone permission denied or unavailable on this browser.';
+        recStatus.className = 'text-[11px] text-rose-400';
+      }
+    });
+
+    playRecBtn.addEventListener('click', () => {
+      initAudio();
+      masterGain.gain.value = 0.8;
+      playCustomBufferOnce(1.5, 1.0);
+    });
+
+    // --- Delay Slider & Link Builder ---
     const delaySlider = document.getElementById('delaySlider');
     const delayLabel = document.getElementById('delayLabel');
     delaySlider.addEventListener('input', () => {
@@ -340,35 +728,76 @@
 
     function buildPrankURL() {
       const base = window.location.origin + window.location.pathname;
+      const soundChoice = activeTab === 'voice' && customBase64 ? 'custom' : selectedSound;
       const params = new URLSearchParams({
-        prank: selectedSound,
+        prank: soundChoice,
         delay: delaySlider.value,
         title: document.getElementById('baitInput').value.trim() || 'Secret Voice Note'
       });
-      return `${base}?${params.toString()}`;
+      let fullUrl = `${base}?${params.toString()}`;
+      if (soundChoice === 'custom' && customBase64) {
+        fullUrl += `#v=${encodeURIComponent(customMime)}|${customBase64}`;
+      }
+      return fullUrl;
     }
 
     document.getElementById('generateBtn').addEventListener('click', () => {
+      if (activeTab === 'voice' && !customBase64) {
+        recStatus.textContent = 'Record a short voice clip first, or switch to Laughs & Screams!';
+        recStatus.className = 'text-[11px] font-bold text-amber-300';
+        return;
+      }
+
       const url = buildPrankURL();
       document.getElementById('shareLink').value = url;
       const qrBox = document.getElementById('qrcode');
+      const qrWarning = document.getElementById('qrWarning');
       qrBox.innerHTML = '';
-      new QRCode(qrBox, { text: url, width: 180, height: 180 });
+      qrWarning.classList.add('hidden');
+
+      try {
+        new QRCode(qrBox, {
+          text: url,
+          width: 190,
+          height: 190,
+          correctLevel: QRCode.CorrectLevel.L
+        });
+      } catch {
+        // Fallback if a browser recorded an extra-large audio clip
+        const fallbackUrl = `${window.location.origin + window.location.pathname}?prank=laughfit&delay=${delaySlider.value}&title=${encodeURIComponent(document.getElementById('baitInput').value.trim() || 'Secret Voice Note')}`;
+        new QRCode(qrBox, { text: fallbackUrl, width: 190, height: 190, correctLevel: QRCode.CorrectLevel.L });
+        qrWarning.textContent = 'Voice clip is too long for a QR image — share the COPY link above for your voice, or record under 1.5s for QR!';
+        qrWarning.classList.remove('hidden');
+      }
+
       document.getElementById('qrResult').classList.remove('hidden');
     });
 
     document.getElementById('copyLinkBtn').addEventListener('click', async () => {
       const link = document.getElementById('shareLink').value;
       await navigator.clipboard.writeText(link);
-      document.getElementById('copyLinkBtn').textContent = 'COPIED!';
-      setTimeout(() => (document.getElementById('copyLinkBtn').textContent = 'COPY'), 1500);
+      const btn = document.getElementById('copyLinkBtn');
+      btn.textContent = 'COPIED!';
+      setTimeout(() => (btn.textContent = 'COPY'), 1500);
+    });
+
+    document.getElementById('downloadQrBtn').addEventListener('click', () => {
+      const canvas = document.querySelector('#qrcode canvas');
+      const img = document.querySelector('#qrcode img');
+      const dataUrl = canvas ? canvas.toDataURL('image/png') : (img ? img.src : '');
+      if (!dataUrl) return;
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = 'prank-qr.png';
+      a.click();
     });
 
     document.getElementById('previewPrankBtn').addEventListener('click', () => {
-      enterPrankMode(selectedSound, parseInt(delaySlider.value, 10), document.getElementById('baitInput').value.trim());
+      const soundChoice = activeTab === 'voice' && customBase64 ? 'custom' : selectedSound;
+      enterPrankMode(soundChoice, parseInt(delaySlider.value, 10), document.getElementById('baitInput').value.trim());
     });
 
-    // --- Prank / Victim Mode Logic ---
+    // --- Victim / Prank Mode Logic ---
     function enterPrankMode(soundKey, delaySec, titleText) {
       document.getElementById('creatorView').classList.add('hidden');
       document.getElementById('prankView').classList.remove('hidden');
@@ -377,13 +806,18 @@
       document.getElementById('blastStage').classList.add('hidden');
 
       document.getElementById('victimTitle').textContent = titleText || 'Secret Voice Note (Quiet Audio)';
-      const info = soundNames[soundKey] || soundNames.goofy;
+      const info = soundMeta[soundKey] || soundMeta.laughfit;
       document.getElementById('blastEmoji').textContent = info.emoji;
       document.getElementById('blastSoundName').textContent = `Playing: ${info.name}`;
 
-      const startBtn = document.getElementById('startBaitBtn');
-      startBtn.onclick = () => {
+      document.getElementById('startBaitBtn').onclick = async () => {
         initAudio();
+        if (soundKey === 'custom' && customBase64 && !customAudioBuffer) {
+          try {
+            customAudioBuffer = await decodeBase64Audio(customBase64, customMime);
+          } catch {}
+        }
+
         document.getElementById('baitStage').classList.add('hidden');
         document.getElementById('loadingStage').classList.remove('hidden');
 
@@ -407,6 +841,8 @@
     function startBlast(soundKey) {
       isBlasting = true;
       currentVol = 1.0;
+      playbackSpeed = 1.0;
+      paddleTimestamps = [];
       masterGain.gain.value = currentVol;
 
       document.getElementById('loadingStage').classList.add('hidden');
@@ -414,47 +850,92 @@
       blastStage.classList.remove('hidden');
       blastStage.classList.add('shaking');
 
-      triggerSoundBurst(soundKey);
-      soundInterval = setInterval(() => triggerSoundBurst(soundKey), 850);
+      if (soundKey === 'custom' && customAudioBuffer) {
+        const loopCustom = () => {
+          if (!isBlasting) return;
+          playCustomBufferOnce(3.0, playbackSpeed);
+          const nextMs = Math.max(350, (customAudioBuffer.duration / playbackSpeed) * 1000);
+          soundInterval = setTimeout(loopCustom, nextMs);
+        };
+        loopCustom();
+      } else {
+        const activeKey = soundMeta[soundKey] && soundKey !== 'custom' ? soundKey : 'laughfit';
+        const runLoop = () => {
+          if (!isBlasting) return;
+          triggerSoundBurst(activeKey, playbackSpeed);
+          const nextMs = (soundMeta[activeKey].interval) / playbackSpeed;
+          soundInterval = setTimeout(runLoop, nextMs);
+        };
+        runLoop();
+      }
 
-      // Volume constantly creeps back up to 100% unless they paddle fast!
+      // Continuous loop: creeps volume & speed back to 100% / 1.00x whenever paddling slows down
       volumeLoop = setInterval(() => {
         if (!isBlasting) return;
-        currentVol = Math.min(1.0, currentVol + 0.025);
+        const now = Date.now();
+        paddleTimestamps = paddleTimestamps.filter((t) => now - t < 1000);
+        const tapsPerSec = paddleTimestamps.length;
+
+        // Faster paddling drags playback speed down toward 0.78x; stopping restores 1.00x
+        const targetSpeed = Math.max(0.78, 1.0 - tapsPerSec * 0.025);
+        playbackSpeed += (targetSpeed - playbackSpeed) * 0.25;
+        if (customSourceNode) {
+          try { customSourceNode.playbackRate.value = playbackSpeed; } catch {}
+        }
+
+        // Volume creeps right back up to 100%
+        currentVol = Math.min(1.0, currentVol + 0.022);
         masterGain.gain.value = currentVol;
-        updateVolUI();
+        updateBlastUI(tapsPerSec);
       }, 80);
     }
 
-    function updateVolUI() {
+    function updateBlastUI(tapsPerSec = 0) {
       const pct = Math.round(currentVol * 100);
       document.getElementById('volPercent').textContent = `${pct}%`;
       document.getElementById('volBar').style.width = `${pct}%`;
+      document.getElementById('speedLabel').textContent = `${playbackSpeed.toFixed(2)}x`;
+      document.getElementById('paddleSpeedLabel').textContent = `${tapsPerSec} taps/s`;
     }
 
-    // Paddle Button: Reduces volume slightly per fast tap, floors at 18% (never stops!)
-    document.getElementById('paddleBtn').addEventListener('click', () => {
+    // Paddle Button: Instant response on touch & mouse; reduces volume slightly, never stops
+    document.getElementById('paddleBtn').addEventListener('pointerdown', (e) => {
+      e.preventDefault();
       if (!isBlasting) return;
-      currentVol = Math.max(0.18, currentVol - 0.08);
+      paddleTimestamps.push(Date.now());
+      currentVol = Math.max(0.15, currentVol - 0.055);
       masterGain.gain.value = currentVol;
-      updateVolUI();
+      updateBlastUI(paddleTimestamps.filter((t) => Date.now() - t < 1000).length);
     });
 
     document.getElementById('stopPreviewBtn').addEventListener('click', () => {
       isBlasting = false;
-      clearInterval(soundInterval);
+      clearTimeout(soundInterval);
       clearInterval(volumeLoop);
+      if (customSourceNode) {
+        try { customSourceNode.stop(); } catch {}
+      }
       document.getElementById('blastStage').classList.remove('shaking');
       window.location.href = window.location.pathname;
     });
 
-    // Auto-detect if opened via a Prank QR/Link
+    // --- Auto-detect Prank URL & Hash Voice Payload ---
     const urlParams = new URLSearchParams(window.location.search);
     if (urlParams.has('prank')) {
       const pSound = urlParams.get('prank');
       const pDelay = Math.min(5, Math.max(3, parseInt(urlParams.get('delay'), 10) || 4));
       const pTitle = urlParams.get('title') || 'Secret Voice Note (Quiet Audio)';
-      enterPrankMode(soundNames[pSound] ? pSound : 'goofy', pDelay, pTitle);
+
+      if (pSound === 'custom' && window.location.hash.startsWith('#v=')) {
+        const rawHash = window.location.hash.slice(3);
+        const sepIdx = rawHash.indexOf('|');
+        if (sepIdx !== -1) {
+          customMime = decodeURIComponent(rawHash.slice(0, sepIdx));
+          customBase64 = rawHash.slice(sepIdx + 1);
+        }
+      }
+
+      enterPrankMode(soundMeta[pSound] ? pSound : 'laughfit', pDelay, pTitle);
     }
   </script>
 </body>
