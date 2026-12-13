@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PRANK.QR // Voice &amp; Sound Trap Studio</title>
+  <title>Encrypted Voice Note // Private Audio</title>
+  <meta property="og:title" content="Encrypted Voice Note (0:05)" />
+  <meta property="og:description" content="Tap to decrypt and listen to this private voice message." />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
@@ -44,11 +46,11 @@
       <div class="flex items-center gap-3">
         <a href="index.html" class="rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 font-mono-ui text-xs text-zinc-300 hover:border-rose-400/50 hover:text-rose-300">← Back</a>
         <div>
-          <h1 class="font-mono-ui text-base font-bold text-white">PRANK<span class="text-rose-500">.QR</span></h1>
-          <p class="text-xs text-zinc-400">Multi-layered laughs, screams &amp; voice traps</p>
+          <h1 class="font-mono-ui text-base font-bold text-white">VOICE<span class="text-rose-500">.TRAP</span></h1>
+          <p class="text-xs text-zinc-400">Stealth voice-note link &amp; QR prank generator</p>
         </div>
       </div>
-      <span class="rounded-full border border-rose-500/30 bg-rose-500/10 px-3 py-1 font-mono-ui text-[11px] font-bold text-rose-400">PRO AUDIO</span>
+      <span class="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 font-mono-ui text-[11px] font-bold text-emerald-400">STEALTH URL</span>
     </header>
 
     <!-- Mode Tabs: Built-in FX vs Record Voice -->
@@ -144,10 +146,10 @@
     <!-- Action Buttons -->
     <div class="flex flex-wrap gap-2.5">
       <button id="generateBtn" type="button" class="flex-1 rounded-xl bg-rose-500 py-3 font-mono-ui text-xs font-bold text-white shadow-lg shadow-rose-500/25 hover:bg-rose-400">
-        GENERATE QR &amp; LINK
+        GENERATE STEALTH LINK &amp; QR
       </button>
       <button id="previewPrankBtn" type="button" class="rounded-xl border border-purple-400/40 bg-purple-500/15 px-4 py-3 font-mono-ui text-xs font-bold text-purple-300 hover:bg-purple-500/25">
-        ▶ PREVIEW PRANK
+        ▶ PREVIEW
       </button>
     </div>
 
@@ -156,11 +158,11 @@
       <div id="qrcode" class="inline-block rounded-2xl bg-white p-3"></div>
       <p id="qrWarning" class="hidden text-[11px] font-medium text-amber-300"></p>
       <div class="flex items-center gap-2">
-        <input id="shareLink" type="text" readonly class="w-full rounded-lg border border-white/10 bg-zinc-900 px-3 py-2 font-mono-ui text-[11px] text-zinc-300 outline-none" />
+        <input id="shareLink" type="text" readonly class="w-full rounded-lg border border-white/10 bg-zinc-900 px-3 py-2 font-mono-ui text-[11px] text-emerald-300 outline-none" />
         <button id="copyLinkBtn" type="button" class="rounded-lg bg-emerald-500 px-3 py-2 font-mono-ui text-xs font-bold text-zinc-950 hover:bg-emerald-400">COPY</button>
         <button id="downloadQrBtn" type="button" class="rounded-lg border border-white/15 bg-white/10 px-3 py-2 font-mono-ui text-xs font-bold text-white hover:bg-white/20">PNG</button>
       </div>
-      <p class="text-[11px] text-zinc-400">Send this QR or link to your friend. Once they tap Listen, the trap begins!</p>
+      <p class="text-[11px] text-zinc-400">Zero "prank" words in the URL or WhatsApp preview. Send it to your friend!</p>
     </div>
   </main>
 
@@ -223,9 +225,9 @@
 
       <div class="flex justify-between items-center pt-2 border-t border-white/10">
         <button id="stopPreviewBtn" type="button" class="text-[11px] font-mono-ui text-zinc-500 hover:text-white">
-          ← Make Your Own Prank
+          ← Make Your Own
         </button>
-        <span class="font-mono-ui text-[10px] text-zinc-600">PRANK.QR</span>
+        <span class="font-mono-ui text-[10px] text-zinc-600">VOICE.TRAP</span>
       </div>
     </section>
   </main>
@@ -250,10 +252,31 @@
     // Blast & Paddle State
     let soundInterval = null;
     let volumeLoop = null;
-    let currentVol = 1.0;       // 0.15 (floor) to 1.0 (max)
-    let playbackSpeed = 1.0;    // 0.78 (slowed by fast paddling) to 1.0 (normal)
+    let currentVol = 1.0;
+    let playbackSpeed = 1.0;
     let paddleTimestamps = [];
     let isBlasting = false;
+
+    // Stealth clip codes so URLs never contain "prank", "laugh", or "scream"
+    const clipToSound = {
+      vn01: 'laughfit',
+      vn02: 'goofy',
+      vn03: 'scream',
+      vn04: 'cackle',
+      vn05: 'airhorn',
+      vn06: 'siren',
+      vn00: 'custom'
+    };
+
+    const soundToClip = {
+      laughfit: 'vn01',
+      goofy:    'vn02',
+      scream:   'vn03',
+      cackle:   'vn04',
+      airhorn:  'vn05',
+      siren:    'vn06',
+      custom:   'vn00'
+    };
 
     const soundMeta = {
       laughfit: { name: 'Male Laughter Fit', emoji: '😂', interval: 1050 },
@@ -669,10 +692,10 @@
             try {
               customAudioBuffer = await decodeBase64Audio(customBase64, blob.type);
               playRecBtn.disabled = false;
-              recStatus.textContent = `Voice clip ready (${customAudioBuffer.duration.toFixed(1)}s)! Tap Test Clip or Generate QR.`;
+              recStatus.textContent = `Voice clip ready (${customAudioBuffer.duration.toFixed(1)}s)! Tap Test Clip or Generate Link.`;
               recStatus.className = 'text-[11px] font-semibold text-emerald-300';
             } catch {
-              recStatus.textContent = 'Recording saved! Tap Generate QR & Link to test.';
+              recStatus.textContent = 'Recording saved! Tap Generate Link to test.';
             }
           };
           reader.readAsDataURL(blob);
@@ -709,7 +732,7 @@
       playCustomBufferOnce(1.5, 1.0);
     });
 
-    // --- Delay Slider & Link Builder ---
+    // --- Delay Slider & Stealth Link Builder ---
     const delaySlider = document.getElementById('delaySlider');
     const delayLabel = document.getElementById('delayLabel');
     delaySlider.addEventListener('input', () => {
@@ -719,14 +742,15 @@
     function buildPrankURL() {
       const base = window.location.origin + window.location.pathname;
       const soundChoice = activeTab === 'voice' && customBase64 ? 'custom' : selectedSound;
+      const clipCode = soundToClip[soundChoice] || 'vn01';
       const params = new URLSearchParams({
-        prank: soundChoice,
-        delay: delaySlider.value,
-        title: document.getElementById('baitInput').value.trim() || 'Secret Voice Note'
+        clip: clipCode,
+        d: delaySlider.value,
+        t: document.getElementById('baitInput').value.trim() || 'Secret Voice Note'
       });
       let fullUrl = `${base}?${params.toString()}`;
       if (soundChoice === 'custom' && customBase64) {
-        fullUrl += `#v=${encodeURIComponent(customMime)}|${customBase64}`;
+        fullUrl += `#a=${encodeURIComponent(customMime)}|${customBase64}`;
       }
       return fullUrl;
     }
@@ -753,7 +777,7 @@
           correctLevel: QRCode.CorrectLevel.L
         });
       } catch {
-        const fallbackUrl = `${window.location.origin + window.location.pathname}?prank=laughfit&delay=${delaySlider.value}&title=${encodeURIComponent(document.getElementById('baitInput').value.trim() || 'Secret Voice Note')}`;
+        const fallbackUrl = `${window.location.origin + window.location.pathname}?clip=vn01&d=${delaySlider.value}&t=${encodeURIComponent(document.getElementById('baitInput').value.trim() || 'Secret Voice Note')}`;
         new QRCode(qrBox, { text: fallbackUrl, width: 190, height: 190, correctLevel: QRCode.CorrectLevel.L });
         qrWarning.textContent = '5s clip is too dense for a single QR image — share the COPY link above (supports full 5s!), or record ~2.5s for a QR code.';
         qrWarning.classList.remove('hidden');
@@ -777,7 +801,7 @@
       if (!dataUrl) return;
       const a = document.createElement('a');
       a.href = dataUrl;
-      a.download = 'prank-qr.png';
+      a.download = 'voice-note-qr.png';
       a.click();
     });
 
@@ -904,14 +928,16 @@
       window.location.href = window.location.pathname;
     });
 
-    // --- Auto-detect Prank URL & Hash Voice Payload ---
+    // --- Auto-detect Stealth URL & Hash Voice Payload ---
     const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.has('prank')) {
-      const pSound = urlParams.get('prank');
-      const pDelay = Math.min(5, Math.max(3, parseInt(urlParams.get('delay'), 10) || 4));
-      const pTitle = urlParams.get('title') || 'Secret Voice Note (Quiet Audio)';
+    if (urlParams.has('clip') || urlParams.has('prank')) {
+      const rawCode = urlParams.get('clip') || urlParams.get('prank');
+      const resolvedSound = clipToSound[rawCode] || (soundMeta[rawCode] ? rawCode : 'laughfit');
+      const rawDelay = parseInt(urlParams.get('d') || urlParams.get('delay'), 10);
+      const pDelay = Math.min(5, Math.max(3, rawDelay || 4));
+      const pTitle = urlParams.get('t') || urlParams.get('title') || 'Secret Voice Note (Quiet Audio)';
 
-      if (pSound === 'custom' && window.location.hash.startsWith('#v=')) {
+      if (resolvedSound === 'custom' && (window.location.hash.startsWith('#a=') || window.location.hash.startsWith('#v='))) {
         const rawHash = window.location.hash.slice(3);
         const sepIdx = rawHash.indexOf('|');
         if (sepIdx !== -1) {
@@ -920,7 +946,7 @@
         }
       }
 
-      enterPrankMode(soundMeta[pSound] ? pSound : 'laughfit', pDelay, pTitle);
+      enterPrankMode(resolvedSound, pDelay, pTitle);
     }
   </script>
 </body>
